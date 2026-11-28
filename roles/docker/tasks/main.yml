@@ -155,9 +155,12 @@
     enabled: true
     daemon_reload: true
 
-- name: "Wait for 60 seconds before commencing"
-  ansible.builtin.wait_for:
-    timeout: "60"
+- name: Wait for Docker to be ready
+  community.docker.docker_host_info:
+  register: docker_ready_info
+  until: (docker_ready_info is succeeded)
+  retries: 120
+  delay: 1
 
 - name: "Import Controller tasks"
   ansible.builtin.include_tasks: "subtasks/controller.yml"
