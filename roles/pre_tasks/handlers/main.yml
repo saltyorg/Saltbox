@@ -7,14 +7,6 @@
 #                   GNU General Public License v3.0                     #
 #########################################################################
 ---
-- name: "Handlers | Docker | Wait before pruning images"
-  ansible.builtin.wait_for:
-    timeout: "{{ docker_create_image_prune_delay_timeout }}"
-  listen: Prune Docker images
-  when:
-    - (docker_create_image_prune | bool)
-    - (docker_create_image_prune_delay | bool)
-
 - name: "Handlers | Docker | Prune images"
   community.docker.docker_prune:
     images: true
@@ -24,8 +16,8 @@
   listen: Prune Docker images
   when: (docker_create_image_prune | bool)
   register: prune_images_result
-  retries: "{{ ansible_retry_count
-            if (not continuous_integration)
-            else ansible_retry_count_ci }}"
+  retries: "{{ (ansible_retry_count
+                if (not continuous_integration)
+                else ansible_retry_count_ci) | int + 1 }}"
   delay: 10
   until: (prune_images_result is succeeded)
