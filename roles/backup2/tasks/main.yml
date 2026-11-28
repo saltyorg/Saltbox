@@ -532,6 +532,7 @@
     - name: "Wait for 5 seconds before uploading"
       ansible.builtin.wait_for:
         timeout: 5
+      when: (rclone_move is changed)
 
     - name: "Use rclone to upload backup to '{{ backup.rclone.destination }}'"
       ansible.builtin.command:

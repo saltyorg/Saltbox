@@ -737,11 +737,6 @@
             - (docker_containers | length > 0)
             - (backup_notify_start_docker_containers | bool)
 
-    - name: "Wait for 10 seconds before uploads"
-      ansible.builtin.wait_for:
-        timeout: 10
-      when: (backup_rclone_enabled or backup_rsync_enabled)
-
     - name: "Reset folder ownership of '{{ backup.local.destination }}/'"
       ansible.builtin.include_tasks:
         file: "{{ resources_tasks_path }}/directories/chown.yml"
@@ -832,7 +827,7 @@
     - name: "Wait for 5 seconds before uploading"
       ansible.builtin.wait_for:
         timeout: 5
-      when: (backup_rclone_enabled or backup_rsync_enabled)
+      when: (rclone_move is changed)
 
     - name: "Use rclone to upload backup to '{{ backup.rclone.destination }}'"
       ansible.builtin.command:
