@@ -1,0 +1,56 @@
+#########################################################################
+# Title:         Saltbox: Resources | Tasks | Docker | Remote Mounts    #
+# Author(s):     salty                                                  #
+# URL:           https://github.com/saltyorg/Saltbox                    #
+# --                                                                    #
+#########################################################################
+#                   GNU General Public License v3.0                     #
+#########################################################################
+---
+- name: Resources | Tasks | Docker | Wait For Remote Mounts | Set deadline
+  ansible.builtin.set_fact:
+    docker_remote_mounts_deadline: "{{ now(utc=true).timestamp() + (docker_service_sleep | int) }}"
+
+- name: Resources | Tasks | Docker | Wait For Remote Mounts | Wait for mount paths
+  ansible.builtin.command:
+    argv:
+      - mountpoint
+      - "-q"
+      - "--"
+      - "/mnt/remote/{{ docker_remote | filter_rclone_remote_name }}"
+  register: docker_remote_mount_check
+  until: (docker_remote_mount_check.rc == 0) or (now(utc=true).timestamp() >= (docker_remote_mounts_deadline | float))
+  retries: "{{ docker_service_sleep | int }}"
+  delay: 1
+  changed_when: false
+  failed_when: false
+  loop: "{{ rclone.remotes }}"
+  loop_control:
+    loop_var: docker_remote
+    label: "{{ docker_remote | filter_rclone_remote_name }}"
+  when:
+    - (docker_remote.settings.mount | bool)
+
+- name: Resources | Tasks | Docker | Wait For Remote Mounts | Wait for VFS refresh
+  ansible.builtin.command:
+    argv:
+      - systemctl
+      - show
+      - "--property=ActiveState"
+      - "--value"
+      - "{{ rclone_service_template + (docker_remote | filter_rclone_remote_name) }}_refresh.service"
+  register: docker_remote_refresh_check
+  until: (docker_remote_refresh_check.stdout | trim != 'activating') or (now(utc=true).timestamp() >= (docker_remote_mounts_deadline | float))
+  retries: "{{ docker_service_sleep | int }}"
+  delay: 1
+  changed_when: false
+  failed_when: false
+  loop: "{{ rclone.remotes }}"
+  loop_control:
+    loop_var: docker_remote
+    label: "{{ docker_remote | filter_rclone_remote_name }}"
+  when:
+    - (docker_remote.settings.mount | bool)
+    - (docker_remote.settings.template != "nfs")
+    - (docker_remote.settings.enable_refresh is defined)
+    - (docker_remote.settings.enable_refresh | bool)

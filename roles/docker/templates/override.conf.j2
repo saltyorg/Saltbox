@@ -13,4 +13,4 @@ After={{ docker_service_after }}
 
 [Service]
 ExecStartPre=modprobe -va bridge br_netfilter
-ExecStartPre=/bin/sleep {{ docker_service_sleep }}
+ExecStartPre=/bin/sh -c '/bin/rm {{ docker_service_sleep_skip_path }} 2>/dev/null || exec /bin/sleep {{ docker_service_sleep }}'
