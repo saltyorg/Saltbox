@@ -1,5 +1,5 @@
 ####################################################################################
-# Title:         Saltbox: Deluge | Post-Install | Settings                         #
+# Title:         Saltbox: Deluge | Settings                                        #
 # Author(s):     salty                                                             #
 # URL:           https://github.com/saltyorg/Saltbox                               #
 # --                                                                               #
@@ -7,25 +7,25 @@
 #                   GNU General Public License v3.0                                #
 ####################################################################################
 ---
-- name: Post-Install | Settings | Update 'core.conf' | Set listen ports
+- name: Settings | Update 'core.conf' | Set listen ports
   ansible.builtin.replace:
     path: "{{ lookup('role_var', '_paths_conf', role='deluge') }}"
     regexp: '"listen_ports": (\[[\d|\W]+\]),'
     replace: '"listen_ports": [{{ deluge_port_assignment.ports.peer }},{{ deluge_port_assignment.ports.peer }}],'
 
-- name: Post-Install | Settings | Update 'core.conf' | Set listen random port to null
+- name: Settings | Update 'core.conf' | Set listen random port to null
   ansible.builtin.replace:
     path: "{{ lookup('role_var', '_paths_conf', role='deluge') }}"
     regexp: '"listen_random_port": ([\d|\W]+),'
     replace: '"listen_random_port": null,'
 
-- name: Post-Install | Settings | Update 'core.conf' | Disable random incoming port
+- name: Settings | Update 'core.conf' | Disable random incoming port
   ansible.builtin.replace:
     path: "{{ lookup('role_var', '_paths_conf', role='deluge') }}"
     regexp: '"random_port": ([\w]+),'
     replace: '"random_port": false,'
 
-- name: Post-Install | Settings | Update 'core.conf' | Enable random outgoing ports
+- name: Settings | Update 'core.conf' | Enable random outgoing ports
   ansible.builtin.replace:
     path: "{{ lookup('role_var', '_paths_conf', role='deluge') }}"
     regexp: '"random_outgoing_ports": ([\w]+),'
@@ -34,7 +34,7 @@
 - name: New Install
   when: (not deluge_paths_conf_stat.stat.exists)
   block:
-    - name: Post-Install | Settings | Update 'core.conf' | Disable Network Extras
+    - name: Settings | Update 'core.conf' | Disable Network Extras
       ansible.builtin.replace:
         path: "{{ lookup('role_var', '_paths_conf', role='deluge') }}"
         regexp: '"{{ item }}": ([\w]+){{ "," if item != "utpex" else "" }}'

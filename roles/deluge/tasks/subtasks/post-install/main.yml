@@ -12,15 +12,25 @@
     path: "{{ lookup('role_var', '_paths_conf', role='deluge') }}"
     state: present
 
-- name: Post-Install | Wait for 10 seconds
-  ansible.builtin.wait_for:
-    timeout: 10
+- name: Post-Install | Wait for the Deluge daemon to start
+  community.docker.docker_container_exec:
+    container: "{{ lookup('role_var', '_docker_container', role='deluge') }}"
+    argv:
+      - "bash"
+      - "-c"
+      - "exec 3<>/dev/tcp/127.0.0.1/58846"
+  register: deluge_daemon_check
+  until: (deluge_daemon_check.rc | default(1) == 0)
+  retries: 60
+  delay: 1
+  changed_when: false
+  failed_when: (deluge_daemon_check.rc | default(1) != 0)
 
 - name: Post-Install | Stop container
   ansible.builtin.include_tasks: "{{ resources_tasks_path }}/docker/stop_docker_container.yml"
 
 - name: Post-Install | Settings Task
-  ansible.builtin.include_tasks: "settings/main.yml"
+  ansible.builtin.include_tasks: "subtasks/settings/main.yml"
 
 - name: Post-Install | Start container
   ansible.builtin.include_tasks: "{{ resources_tasks_path }}/docker/start_docker_container.yml"
