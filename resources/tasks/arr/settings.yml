@@ -9,8 +9,13 @@
 # Interface: callers provide the base Arr role name through var_prefix.
 # The role must expose _allowed_hosts, _trusted_networks,
 # _allowed_hosts_public_custom, _traefik_enabled, _web_host_override,
-# _paths_config_location, _traefik_sso_middleware, and _external_auth through
-# role_var. _settings_wait_timeout is optional and defaults to 10 seconds.
+# _paths_config_location, _traefik_sso_middleware, _external_auth,
+# _docker_container and _web_port through role_var.
+# arr_settings_stage is optional: before_create (run before the container is
+# created) or after_create (the default, run after it is created). The
+# after_create stage is skipped for a config that before_create already
+# handled. _settings_wait_timeout is optional and caps the startup wait in
+# seconds (default 120).
 ---
 - name: Resources | Tasks | Arr | Settings | Validate interface
   ansible.builtin.assert:
@@ -18,11 +23,15 @@
       - var_prefix is defined
       - var_prefix is string
       - var_prefix | length > 0
-    fail_msg: The shared Arr settings resource requires a nonempty var_prefix.
+      - (arr_settings_stage | default('after_create')) in ['before_create', 'after_create']
+    fail_msg: >-
+      The shared Arr settings resource requires a nonempty var_prefix and an
+      arr_settings_stage of before_create or after_create.
 
 - name: Resources | Tasks | Arr | Settings | Resolve interface
   ansible.builtin.set_fact:
     _arr_role: "{{ var_prefix }}"
+    _arr_stage: "{{ arr_settings_stage | default('after_create') }}"
 
 - name: Resources | Tasks | Arr | Settings | Configure application
   vars:
@@ -73,6 +82,39 @@
         xpath: /Config/AuthenticationMethod
         value: External
         enabled: "{{ _arr_external_auth_requested }}"
+    _arr_required_keys: >-
+      {{ ['AllowedHosts', 'TrustedNetworks']
+      + (['AuthenticationMethod'] if (_arr_external_auth_requested | bool) else []) }}
+    _arr_allowed_hosts_current: >-
+      {{ _arr_xml_info.content_text | selectattr('tag', 'equalto', 'AllowedHosts') | list }}
+    _arr_trusted_networks_current: >-
+      {{ _arr_xml_info.content_text | selectattr('tag', 'equalto', 'TrustedNetworks') | list }}
+    _arr_authentication_method_current: >-
+      {{ _arr_xml_info.content_text | selectattr('tag', 'equalto', 'AuthenticationMethod') | list }}
+    _arr_xml_changes_required: >-
+      {{
+        (
+         _arr_allowed_hosts_current | length == 1
+         and
+         (_arr_allowed_hosts_current[0].text | default('', true))
+         != (_arr_allowed_hosts | join(', '))
+        )
+        or
+        (
+         _arr_trusted_networks_current | length == 1
+         and
+         (_arr_trusted_networks_current[0].text | default('', true))
+         != (_arr_trusted_networks | join(', '))
+        )
+        or
+        (
+         _arr_external_auth_requested | bool
+         and _arr_authentication_method_current | length == 1
+         and
+         (_arr_authentication_method_current[0].text | default('', true))
+         != 'External'
+        )
+      }}
   block:
     - name: Resources | Tasks | Arr | Settings | Validate effective host-security lists
       ansible.builtin.assert:
@@ -98,95 +140,111 @@
           AllowedHosts. Set the role or instance allowed_hosts_public_custom
           variable to every public hostname accepted by the custom rule.
 
-    - name: Resources | Tasks | Arr | Settings | Wait for 'config.xml' to be created
-      ansible.builtin.wait_for:
-        path: "{{ _arr_config_path }}"
-        state: present
-
-    - name: Resources | Tasks | Arr | Settings | Wait for application startup
-      ansible.builtin.wait_for:
-        timeout: "{{ lookup('role_var', '_settings_wait_timeout', role=_arr_role, default=10) }}"
-
-    - name: Resources | Tasks | Arr | Settings | Read managed XML settings
-      community.general.xml_info:
-        path: "{{ _arr_config_path }}"
-        xpath: >-
-          /Config |
-          /Config/AllowedHosts |
-          /Config/TrustedNetworks |
-          /Config/AuthenticationMethod
-        what: content_text
-      register: _arr_xml_info
-
-    - name: Resources | Tasks | Arr | Settings | Detect required XML changes
-      ansible.builtin.set_fact:
-        _arr_xml_changes_required: >-
-          {{
-            (
-             _arr_allowed_hosts_current | length == 1
-             and
-             (_arr_allowed_hosts_current[0].text | default('', true))
-             != (_arr_allowed_hosts | join(', '))
-            )
-            or
-            (
-             _arr_trusted_networks_current | length == 1
-             and
-             (_arr_trusted_networks_current[0].text | default('', true))
-             != (_arr_trusted_networks | join(', '))
-            )
-            or
-            (
-             _arr_external_auth_requested | bool
-             and _arr_authentication_method_current | length == 1
-             and
-             (_arr_authentication_method_current[0].text | default('', true))
-             != 'External'
-            )
-          }}
-      vars:
-        _arr_allowed_hosts_current: >-
-          {{
-            _arr_xml_info.content_text
-            | selectattr('tag', 'equalto', 'AllowedHosts')
-            | list
-          }}
-        _arr_trusted_networks_current: >-
-          {{
-            _arr_xml_info.content_text
-            | selectattr('tag', 'equalto', 'TrustedNetworks')
-            | list
-          }}
-        _arr_authentication_method_current: >-
-          {{
-            _arr_xml_info.content_text
-            | selectattr('tag', 'equalto', 'AuthenticationMethod')
-            | list
-          }}
-
-    - name: Resources | Tasks | Arr | Settings | Apply required XML changes
-      when: (_arr_xml_changes_required | bool)
+    - name: Resources | Tasks | Arr | Settings | Before container creation
+      when: (_arr_stage == 'before_create')
       block:
-        - name: Resources | Tasks | Arr | Settings | Stop Docker container
-          ansible.builtin.include_tasks: "{{ resources_tasks_path }}/docker/stop_docker_container.yml"
-          vars:
-            var_prefix: "{{ _arr_role }}"
-
-        - name: Resources | Tasks | Arr | Settings | Configure supported XML settings
-          community.general.xml:
+        - name: Resources | Tasks | Arr | Settings | Check for existing 'config.xml'
+          ansible.builtin.stat:
             path: "{{ _arr_config_path }}"
-            xpath: "{{ _arr_xml_setting.xpath }}"
-            value: "{{ _arr_xml_setting.value }}"
-            create_if_missing: false
-          loop: "{{ _arr_xml_settings }}"
-          loop_control:
-            loop_var: _arr_xml_setting
-            label: "{{ _arr_xml_setting.name }}"
+          register: _arr_config_stat
+
+        - name: Resources | Tasks | Arr | Settings | Read managed XML settings
+          community.general.xml_info:
+            path: "{{ _arr_config_path }}"
+            xpath: >-
+              /Config |
+              /Config/AllowedHosts |
+              /Config/TrustedNetworks |
+              /Config/AuthenticationMethod
+            what: content_text
+          register: _arr_xml_info
+          when: _arr_config_stat.stat.exists
+
+        - name: Resources | Tasks | Arr | Settings | Apply XML settings before container creation
           when:
-            - (_arr_xml_setting.enabled | bool)
-            - (_arr_xml_info.content_text | selectattr('tag', 'equalto', _arr_xml_setting.name) | list | length == 1)
-      always:
-        - name: Resources | Tasks | Arr | Settings | Start Docker container
-          ansible.builtin.include_tasks: "{{ resources_tasks_path }}/docker/start_docker_container.yml"
-          vars:
-            var_prefix: "{{ _arr_role }}"
+            - _arr_config_stat.stat.exists
+            - (_arr_required_keys | difference(_arr_xml_info.content_text | map(attribute='tag') | list) | length == 0)
+          block:
+            - name: Resources | Tasks | Arr | Settings | Configure supported XML settings
+              community.general.xml:
+                path: "{{ _arr_config_path }}"
+                xpath: "{{ _arr_xml_setting.xpath }}"
+                value: "{{ _arr_xml_setting.value }}"
+                create_if_missing: false
+              loop: "{{ _arr_xml_settings }}"
+              loop_control:
+                loop_var: _arr_xml_setting
+                label: "{{ _arr_xml_setting.name }}"
+              when:
+                - (_arr_xml_changes_required | bool)
+                - (_arr_xml_setting.enabled | bool)
+                - (_arr_xml_info.content_text | selectattr('tag', 'equalto', _arr_xml_setting.name) | list | length == 1)
+
+            - name: Resources | Tasks | Arr | Settings | Record settings applied before container creation
+              ansible.builtin.set_fact:
+                _arr_settings_applied_before_create: "{{ (_arr_settings_applied_before_create | default([])) + [_arr_config_path] }}"
+
+    - name: Resources | Tasks | Arr | Settings | After container creation
+      when:
+        - (_arr_stage == 'after_create')
+        - (_arr_config_path not in (_arr_settings_applied_before_create | default([])))
+      block:
+        - name: Resources | Tasks | Arr | Settings | Wait for 'config.xml' to be created
+          ansible.builtin.wait_for:
+            path: "{{ _arr_config_path }}"
+            state: present
+
+        - name: Resources | Tasks | Arr | Settings | Wait for application startup
+          community.docker.docker_container_exec:
+            container: "{{ lookup('role_var', '_docker_container', role=_arr_role) }}"
+            argv:
+              - "bash"
+              - "-c"
+              - >-
+                exec 3<>/dev/tcp/127.0.0.1/{{ lookup('role_var', '_web_port', role=_arr_role) }}
+                && printf 'GET /ping HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n' >&3
+                && head -n 1 <&3 | grep -q '^HTTP/'
+          register: _arr_startup_check
+          until: (_arr_startup_check.rc | default(1) == 0)
+          retries: "{{ lookup('role_var', '_settings_wait_timeout', role=_arr_role, default=120) }}"
+          delay: 1
+          changed_when: false
+          failed_when: (_arr_startup_check.rc | default(1) != 0)
+
+        - name: Resources | Tasks | Arr | Settings | Read managed XML settings
+          community.general.xml_info:
+            path: "{{ _arr_config_path }}"
+            xpath: >-
+              /Config |
+              /Config/AllowedHosts |
+              /Config/TrustedNetworks |
+              /Config/AuthenticationMethod
+            what: content_text
+          register: _arr_xml_info
+
+        - name: Resources | Tasks | Arr | Settings | Apply required XML changes
+          when: (_arr_xml_changes_required | bool)
+          block:
+            - name: Resources | Tasks | Arr | Settings | Stop Docker container
+              ansible.builtin.include_tasks: "{{ resources_tasks_path }}/docker/stop_docker_container.yml"
+              vars:
+                var_prefix: "{{ _arr_role }}"
+
+            - name: Resources | Tasks | Arr | Settings | Configure supported XML settings
+              community.general.xml:
+                path: "{{ _arr_config_path }}"
+                xpath: "{{ _arr_xml_setting.xpath }}"
+                value: "{{ _arr_xml_setting.value }}"
+                create_if_missing: false
+              loop: "{{ _arr_xml_settings }}"
+              loop_control:
+                loop_var: _arr_xml_setting
+                label: "{{ _arr_xml_setting.name }}"
+              when:
+                - (_arr_xml_setting.enabled | bool)
+                - (_arr_xml_info.content_text | selectattr('tag', 'equalto', _arr_xml_setting.name) | list | length == 1)
+          always:
+            - name: Resources | Tasks | Arr | Settings | Start Docker container
+              ansible.builtin.include_tasks: "{{ resources_tasks_path }}/docker/start_docker_container.yml"
+              vars:
+                var_prefix: "{{ _arr_role }}"
