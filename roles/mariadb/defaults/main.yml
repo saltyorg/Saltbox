@@ -21,6 +21,9 @@ mariadb_role_docker_env_password: "password321"
 mariadb_role_docker_env_user: "{{ user.name }}"
 mariadb_role_docker_env_db: "saltbox"
 
+mariadb_role_ready_retries: 600
+mariadb_role_ready_delay: 1
+
 ################################
 # Paths
 ################################

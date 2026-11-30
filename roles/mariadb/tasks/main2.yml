@@ -24,6 +24,16 @@
   ansible.builtin.include_tasks: post-migration.yml
   when: (mariadb_name == "mariadb")
 
-- name: Sleep for 30 seconds
-  ansible.builtin.wait_for:
-    timeout: 30
+- name: Wait for MariaDB to be ready
+  community.docker.docker_container_exec:
+    container: "{{ lookup('role_var', '_docker_container', role='mariadb') }}"
+    argv:
+      - "healthcheck.sh"
+      - "--connect"
+      - "--innodb_initialized"
+  register: mariadb_ready
+  until: (mariadb_ready.rc | default(1) == 0)
+  retries: "{{ lookup('role_var', '_ready_retries', role='mariadb') }}"
+  delay: "{{ lookup('role_var', '_ready_delay', role='mariadb') }}"
+  changed_when: false
+  failed_when: (mariadb_ready.rc | default(1) != 0)
