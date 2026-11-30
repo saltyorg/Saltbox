@@ -12,9 +12,20 @@
     path: "{{ lookup('role_var', '_paths_config_location', role='nzbhydra2') }}"
     state: present
 
-- name: Wait 30 seconds
-  ansible.builtin.wait_for:
-    timeout: 30
+- name: Post-Install | Settings | Wait for the web server to start
+  community.docker.docker_container_exec:
+    container: "{{ lookup('role_var', '_docker_container', role='nzbhydra2') }}"
+    argv:
+      - "nc"
+      - "-z"
+      - "127.0.0.1"
+      - "{{ lookup('role_var', '_web_port', role='nzbhydra2') }}"
+  register: nzbhydra2_web_server_check
+  until: (nzbhydra2_web_server_check.rc | default(1) == 0)
+  retries: 120
+  delay: 1
+  changed_when: false
+  failed_when: (nzbhydra2_web_server_check.rc | default(1) != 0)
 
 - name: Post-Install | Settings | Stop container
   ansible.builtin.include_tasks: "{{ resources_tasks_path }}/docker/stop_docker_container.yml"
