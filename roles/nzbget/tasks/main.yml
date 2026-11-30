@@ -26,8 +26,17 @@
     path: "{{ lookup('role_var', '_paths_config_location', role='nzbget') }}"
   register: nzbget_paths_config_location_stat
 
+- name: Scripts Tasks
+  ansible.builtin.include_tasks: "subtasks/scripts/main.yml"
+  when: nzbget_paths_config_location_stat.stat.exists
+
+- name: Settings Tasks
+  ansible.builtin.include_tasks: "subtasks/settings/main.yml"
+  when: nzbget_paths_config_location_stat.stat.exists
+
 - name: Create Docker container
   ansible.builtin.include_tasks: "{{ resources_tasks_path }}/docker/create_docker_container.yml"
 
 - name: Post-Install Tasks
   ansible.builtin.include_tasks: "subtasks/post-install/main.yml"
+  when: (not nzbget_paths_config_location_stat.stat.exists)

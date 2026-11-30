@@ -12,9 +12,19 @@
     path: "{{ lookup('role_var', '_paths_config_location', role='nzbget') }}"
     state: present
 
-- name: Post-Install | Wait for 10 seconds
-  ansible.builtin.wait_for:
-    timeout: 10
+- name: Post-Install | Wait for the web server to start
+  community.docker.docker_container_exec:
+    container: "{{ lookup('role_var', '_docker_container', role='nzbget') }}"
+    argv:
+      - "bash"
+      - "-c"
+      - "exec 3<>/dev/tcp/127.0.0.1/{{ lookup('role_var', '_web_port', role='nzbget') }}"
+  register: nzbget_web_server_check
+  until: (nzbget_web_server_check.rc | default(1) == 0)
+  retries: 60
+  delay: 1
+  changed_when: false
+  failed_when: (nzbget_web_server_check.rc | default(1) != 0)
 
 - name: Post-Install | Stop container
   ansible.builtin.include_tasks: "{{ resources_tasks_path }}/docker/stop_docker_container.yml"
@@ -22,10 +32,10 @@
     var_prefix: "{{ nzbget_role_docker_container }}"
 
 - name: Post-Install | Scripts Task
-  ansible.builtin.include_tasks: "scripts/main.yml"
+  ansible.builtin.include_tasks: "subtasks/scripts/main.yml"
 
 - name: Post-Install | Settings Task
-  ansible.builtin.include_tasks: "settings/main.yml"
+  ansible.builtin.include_tasks: "subtasks/settings/main.yml"
 
 - name: Post-Install | Start container
   ansible.builtin.include_tasks: "{{ resources_tasks_path }}/docker/start_docker_container.yml"

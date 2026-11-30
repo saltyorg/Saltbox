@@ -1,5 +1,5 @@
 #########################################################################
-# Title:         Saltbox: NZBGet | Post-Install | Scripts Task          #
+# Title:         Saltbox: NZBGet | Scripts Task                         #
 # Author(s):     desimaniac                                             #
 # URL:           https://github.com/saltyorg/Saltbox                    #
 # --                                                                    #
@@ -7,7 +7,7 @@
 #                   GNU General Public License v3.0                     #
 #########################################################################
 ---
-- name: Post-Install | Scripts | Create directories
+- name: Scripts | Create directories
   ansible.builtin.file:
     path: "{{ item }}"
     state: directory
@@ -16,7 +16,7 @@
     mode: "0775"
   with_items: "{{ lookup('role_var', '_scripts_paths_folders_list', role='nzbget') }}"
 
-- name: Post-Install | Scripts | Download scripts repos
+- name: Scripts | Download scripts repos
   ansible.builtin.include_tasks: "{{ resources_tasks_path }}/git/clone_git_repo.yml"
   vars:
     git_repo_url: "{{ item }}"
@@ -27,7 +27,7 @@
     git_repo_become_user: "{{ user.name }}"
   loop: "{{ lookup('role_var', '_scripts_repos_list', role='nzbget') }}"
 
-- name: Post-Install | Scripts | Download script URLs
+- name: Scripts | Download script URLs
   ansible.builtin.get_url:
     url: "{{ item }}"
     dest: "{{ lookup('role_var', '_scripts_paths_location', role='nzbget') }}"
@@ -38,7 +38,7 @@
     mode: "0775"
   loop: "{{ lookup('role_var', '_scripts_direct_downloads_list', role='nzbget') }}"
 
-- name: Post-Install | Scripts | Import local scripts
+- name: Scripts | Import local scripts
   ansible.builtin.copy:
     src: "{{ item }}"
     dest: "{{ lookup('role_var', '_scripts_paths_location', role='nzbget') }}/{{ item }}"
@@ -48,12 +48,12 @@
     force: true
   loop: "{{ lookup('role_var', '_scripts_local_copy_list', role='nzbget') }}"
 
-- name: Post-Install | Scripts | Check if 'nzbgetpp/rarfile/rarfile.py' exists
+- name: Scripts | Check if 'nzbgetpp/rarfile/rarfile.py' exists
   ansible.builtin.stat:
     path: "{{ lookup('role_var', '_scripts_paths_rarfile_py_location', role='nzbget') }}"
   register: nzbget_scripts_rarfile_py_stat
 
-- name: Post-Install | Scripts | Add unrar path to 'nzbgetpp/rarfile/rarfile.py'
+- name: Scripts | Add unrar path to 'nzbgetpp/rarfile/rarfile.py'
   ansible.builtin.lineinfile:
     path: "{{ lookup('role_var', '_scripts_paths_rarfile_py_location', role='nzbget') }}"
     regexp: '^UNRAR_TOOL\s?=.*'
