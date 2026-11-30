@@ -1,0 +1,32 @@
+##########################################################################
+# Title:         Saltbox: Emby | Pre-Install Tasks                       #
+# Author(s):     desimaniac                                              #
+# URL:           https://github.com/saltyorg/Saltbox                     #
+# --                                                                     #
+##########################################################################
+#                   GNU General Public License v3.0                      #
+##########################################################################
+---
+- name: Pre-Install | Check if config file exists
+  ansible.builtin.stat:
+    path: "{{ lookup('role_var', '_paths_config_location', role='emby') }}"
+  register: emby_config_stat
+
+- name: Pre-Install | Set transcodes folder ownership
+  ansible.builtin.include_tasks: "{{ resources_tasks_path }}/directories/chown.yml"
+  vars:
+    chown_paths:
+      - "{{ lookup('role_var', '_paths_transcodes_location', role='emby') }}"
+
+- name: Pre-Install | Import 'dlna.xml'
+  ansible.builtin.copy:
+    src: "dlna.xml"
+    dest: "{{ lookup('role_var', '_paths_dlna_xml_location', role='emby') }}"
+    owner: "{{ user.name }}"
+    group: "{{ user.name }}"
+    mode: "0664"
+    force: false
+
+- name: Pre-Install | Settings Tasks
+  ansible.builtin.include_tasks: "subtasks/settings.yml"
+  when: emby_config_stat.stat.exists

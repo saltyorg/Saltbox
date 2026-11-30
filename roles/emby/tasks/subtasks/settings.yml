@@ -7,14 +7,6 @@
 #                   GNU General Public License v3.0                     #
 #########################################################################
 ---
-- name: Settings | Wait for config file to be created
-  ansible.builtin.wait_for:
-    path: "{{ lookup('role_var', '_paths_config_location', role='emby') }}"
-    state: present
-
-- name: Settings | Stop Docker container
-  ansible.builtin.include_tasks: "{{ resources_tasks_path }}/docker/stop_docker_container.yml"
-
 - name: Settings | Update config file
   community.general.xml:
     path: "{{ lookup('role_var', '_paths_config_location', role='emby') }}"
@@ -24,6 +16,3 @@
   become: true
   become_user: "{{ user.name }}"
   loop: "{{ lookup('role_var', '_config_settings_list', role='emby') }}"
-
-- name: Settings | Start Docker container
-  ansible.builtin.include_tasks: "{{ resources_tasks_path }}/docker/start_docker_container.yml"
