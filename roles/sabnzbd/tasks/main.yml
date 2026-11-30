@@ -25,8 +25,13 @@
     path: "{{ lookup('role_var', '_paths_config_location', role='sabnzbd') }}"
   register: sabnzbd_conf_stat
 
+- name: Web Task
+  ansible.builtin.include_tasks: "subtasks/web.yml"
+  when: sabnzbd_conf_stat.stat.exists
+
 - name: Create Docker container
   ansible.builtin.include_tasks: "{{ resources_tasks_path }}/docker/create_docker_container.yml"
 
 - name: Post-Install Tasks
   ansible.builtin.include_tasks: "subtasks/post-install/main.yml"
+  when: (not sabnzbd_conf_stat.stat.exists)

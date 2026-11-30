@@ -1,5 +1,5 @@
 #########################################################################
-# Title:         Saltbox: SABnzbd | Post-Install | Web Task             #
+# Title:         Saltbox: SABnzbd | Web Task                            #
 # Author(s):     desimaniac                                             #
 # URL:           https://github.com/saltyorg/Saltbox                    #
 # --                                                                    #
@@ -7,19 +7,7 @@
 #                   GNU General Public License v3.0                     #
 #########################################################################
 ---
-- name: Post-Install | Web | Wait for config file to be created
-  ansible.builtin.wait_for:
-    path: "{{ lookup('role_var', '_paths_config_location', role='sabnzbd') }}"
-    state: present
-
-- name: Post-Install | Web | Stop container
-  ansible.builtin.include_tasks: "{{ resources_tasks_path }}/docker/stop_docker_container.yml"
-
-- name: Post-Install | Web | Wait for 10 seconds
-  ansible.builtin.wait_for:
-    timeout: 10
-
-- name: Post-Install | Web | Update config settings
+- name: Web | Update config settings
   community.general.ini_file:
     path: "{{ lookup('role_var', '_paths_config_location', role='sabnzbd') }}"
     section: misc
@@ -30,6 +18,3 @@
     group: "{{ user.name }}"
     mode: "0664"
   loop: "{{ sabnzbd_role_config_settings_web }}"
-
-- name: Post-Install | Web | Start container
-  ansible.builtin.include_tasks: "{{ resources_tasks_path }}/docker/start_docker_container.yml"
