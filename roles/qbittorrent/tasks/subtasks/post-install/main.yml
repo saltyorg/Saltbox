@@ -12,9 +12,28 @@
     path: "{{ lookup('role_var', '_paths_conf', role='qbittorrent') }}"
     state: present
 
-- name: Post-Install | Wait for 30 seconds
+- name: Post-Install | Wait for the WebUI to start
+  community.docker.docker_container_exec:
+    container: "{{ lookup('role_var', '_docker_container', role='qbittorrent') }}"
+    argv:
+      - "nc"
+      - "-z"
+      - "127.0.0.1"
+      - "{{ lookup('role_var', '_web_port', role='qbittorrent') }}"
+  register: qbittorrent_webui_check
+  until: (qbittorrent_webui_check.rc | default(1) == 0)
+  retries: 120
+  delay: 1
+  changed_when: false
+  failed_when: (qbittorrent_webui_check.rc | default(1) != 0)
+  when: (not (lookup('role_var', '_host_install', role='qbittorrent') | bool))
+
+- name: Post-Install | Wait for the WebUI to start
   ansible.builtin.wait_for:
-    timeout: 30
+    host: "127.0.0.1"
+    port: "{{ qbittorrent_port_assignment.ports.web }}"
+    timeout: 120
+  when: lookup('role_var', '_host_install', role='qbittorrent')
 
 - name: Post-Install | Stop container
   ansible.builtin.include_tasks: "{{ resources_tasks_path }}/docker/stop_docker_container.yml"
