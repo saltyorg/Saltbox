@@ -76,6 +76,7 @@
               - --dbname
               - "{{ lookup('role_var', '_docker_env_db', role='postgres') }}"
           register: postgres_interrupted_recovery_ready
+          failed_when: (postgres_interrupted_recovery_ready.rc | default(1) != 0)
           changed_when: false
           retries: "{{ lookup('role_var', '_ready_retries', role='postgres') }}"
           delay: "{{ lookup('role_var', '_ready_delay', role='postgres') }}"
@@ -234,6 +235,7 @@
               - --dbname
               - postgres
           register: postgres_old_ready
+          failed_when: (postgres_old_ready.rc | default(1) != 0)
           changed_when: false
           retries: "{{ lookup('role_var', '_ready_retries', role='postgres') }}"
           delay: "{{ lookup('role_var', '_ready_delay', role='postgres') }}"
@@ -249,6 +251,7 @@
               - --dbname
               - postgres
           register: postgres_new_ready
+          failed_when: (postgres_new_ready.rc | default(1) != 0)
           changed_when: false
           retries: "{{ lookup('role_var', '_ready_retries', role='postgres') }}"
           delay: "{{ lookup('role_var', '_ready_delay', role='postgres') }}"
@@ -269,6 +272,7 @@
               - --command
               - "SELECT chr(34) || replace(current_user, chr(34), chr(34) || chr(34)) || chr(34)"
           register: postgres_source_bootstrap_role
+          failed_when: (postgres_source_bootstrap_role.rc | default(1) != 0)
           changed_when: false
 
         - name: Perform database migration
@@ -298,6 +302,8 @@
                 --set=role="$POSTGRES_USER" --set=password="$POSTGRES_PASSWORD"
                 --username="$POSTGRES_USER" --dbname=postgres
             stdin: "ALTER USER :\"role\" WITH PASSWORD :'password';"
+          register: postgres_new_password_update
+          failed_when: (postgres_new_password_update.rc | default(1) != 0)
           when:
             - (postgres_major_version is version('14', '<'))
             - (postgres_docker_tag_major_version is version('14', '>='))
@@ -315,6 +321,8 @@
                 --host=127.0.0.1 --username="$POSTGRES_USER"
                 --dbname=postgres --command="SELECT 1"
           changed_when: false
+          register: postgres_new_password_validate
+          failed_when: (postgres_new_password_validate.rc | default(1) != 0)
           when:
             - (postgres_major_version is version('14', '<'))
             - (postgres_docker_tag_major_version is version('14', '>='))
@@ -334,6 +342,7 @@
               - --command
               - "SELECT datname FROM pg_database ORDER BY datname"
           register: postgres_old_databases
+          failed_when: (postgres_old_databases.rc | default(1) != 0)
           changed_when: false
 
         - name: Read databases from new PostgreSQL container
@@ -351,6 +360,7 @@
               - --command
               - "SELECT datname FROM pg_database ORDER BY datname"
           register: postgres_new_databases
+          failed_when: (postgres_new_databases.rc | default(1) != 0)
           changed_when: false
 
         - name: Read roles from previous PostgreSQL container
@@ -368,6 +378,7 @@
               - --command
               - "SELECT rolname FROM pg_roles ORDER BY rolname"
           register: postgres_old_roles
+          failed_when: (postgres_old_roles.rc | default(1) != 0)
           changed_when: false
 
         - name: Read roles from new PostgreSQL container
@@ -385,6 +396,7 @@
               - --command
               - "SELECT rolname FROM pg_roles ORDER BY rolname"
           register: postgres_new_roles
+          failed_when: (postgres_new_roles.rc | default(1) != 0)
           changed_when: false
 
         - name: Validate migrated databases and roles
@@ -409,6 +421,8 @@
               - --command
               - "SELECT 1"
           changed_when: false
+          register: postgres_new_configured_validate
+          failed_when: (postgres_new_configured_validate.rc | default(1) != 0)
 
         - name: Remove migration containers
           community.docker.docker_container:
@@ -472,6 +486,7 @@
               - --dbname
               - "{{ lookup('role_var', '_docker_env_db', role='postgres') }}"
           register: postgres_ready
+          failed_when: (postgres_ready.rc | default(1) != 0)
           changed_when: false
           retries: "{{ lookup('role_var', '_ready_retries', role='postgres') }}"
           delay: "{{ lookup('role_var', '_ready_delay', role='postgres') }}"
@@ -563,6 +578,7 @@
               - --dbname
               - "{{ lookup('role_var', '_docker_env_db', role='postgres') }}"
           register: postgres_recovered_ready
+          failed_when: (postgres_recovered_ready.rc | default(1) != 0)
           changed_when: false
           retries: "{{ lookup('role_var', '_ready_retries', role='postgres') }}"
           delay: "{{ lookup('role_var', '_ready_delay', role='postgres') }}"
@@ -599,6 +615,7 @@
           - --dbname
           - "{{ lookup('role_var', '_docker_env_db', role='postgres') }}"
       register: postgres_regular_ready
+      failed_when: (postgres_regular_ready.rc | default(1) != 0)
       changed_when: false
       retries: "{{ lookup('role_var', '_ready_retries', role='postgres') }}"
       delay: "{{ lookup('role_var', '_ready_delay', role='postgres') }}"

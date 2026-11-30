@@ -36,6 +36,7 @@
           - "command -v mongosh || command -v mongo"
       changed_when: false
       register: mongodb_upgrade_shutdown_shell
+      failed_when: (mongodb_upgrade_shutdown_shell.rc | default(1) != 0)
 
     # The shell loses its connection when mongod exits, so the container state is checked instead.
     - name: Upgrade | Shutdown | Send shutdown command

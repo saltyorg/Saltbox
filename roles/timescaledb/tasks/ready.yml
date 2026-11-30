@@ -16,6 +16,7 @@
       - -ec
       - 'exec env PGPASSWORD="$POSTGRES_PASSWORD" psql -X --set=ON_ERROR_STOP=1 --host=127.0.0.1 --username="$POSTGRES_USER" --dbname=postgres --command="SELECT 1"'
   register: timescaledb_ready
+  failed_when: (timescaledb_ready.rc | default(1) != 0)
   changed_when: false
   retries: "{{ lookup('role_var', '_ready_retries', role='timescaledb') }}"
   delay: "{{ lookup('role_var', '_ready_delay', role='timescaledb') }}"

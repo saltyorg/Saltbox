@@ -31,6 +31,7 @@
       - "command -v mongosh || command -v mongo"
   changed_when: false
   register: mongodb_upgrade_shell
+  failed_when: (mongodb_upgrade_shell.rc | default(1) != 0)
 
 - name: Upgrade | Hop | Build shell arguments
   ansible.builtin.set_fact:
@@ -49,6 +50,7 @@
   changed_when: false
   no_log: "{{ mongodb_upgrade_auth_enabled }}"
   register: mongodb_upgrade_ready
+  failed_when: (mongodb_upgrade_ready.rc | default(1) != 0)
   retries: 60
   delay: 2
   until: mongodb_upgrade_ready.rc | default(1) == 0
@@ -62,6 +64,7 @@
   changed_when: false
   no_log: "{{ mongodb_upgrade_auth_enabled }}"
   register: mongodb_upgrade_fcv_before
+  failed_when: (mongodb_upgrade_fcv_before.rc | default(1) != 0)
 
 - name: Upgrade | Hop | Validate current FCV
   ansible.builtin.assert:
@@ -96,6 +99,7 @@
       changed_when: false
       no_log: "{{ mongodb_upgrade_auth_enabled }}"
       register: mongodb_upgrade_nan_ttl
+      failed_when: (mongodb_upgrade_nan_ttl.rc | default(1) != 0)
 
     - name: Upgrade | Hop | Validate TTL indexes
       ansible.builtin.assert:
@@ -126,6 +130,7 @@
       changed_when: false
       no_log: "{{ mongodb_upgrade_auth_enabled }}"
       register: mongodb_upgrade_invalid_buckets
+      failed_when: (mongodb_upgrade_invalid_buckets.rc | default(1) != 0)
 
     - name: Upgrade | Hop | Validate system.buckets collections
       ansible.builtin.assert:
@@ -146,6 +151,8 @@
     stdin: "{{ mongodb_upgrade_auth_password if mongodb_upgrade_auth_enabled else omit }}"
     stdin_add_newline: true
   no_log: "{{ mongodb_upgrade_auth_enabled }}"
+  register: mongodb_upgrade_set_fcv
+  failed_when: (mongodb_upgrade_set_fcv.rc | default(1) != 0)
   when: (mongodb_upgrade_fcv_before.stdout | trim != mongodb_upgrade_image_series)
 
 - name: Upgrade | Hop | Read final binary version
@@ -157,6 +164,7 @@
   changed_when: false
   no_log: "{{ mongodb_upgrade_auth_enabled }}"
   register: mongodb_upgrade_binary_after
+  failed_when: (mongodb_upgrade_binary_after.rc | default(1) != 0)
 
 - name: Upgrade | Hop | Read final FCV
   community.docker.docker_container_exec:
@@ -167,6 +175,7 @@
   changed_when: false
   no_log: "{{ mongodb_upgrade_auth_enabled }}"
   register: mongodb_upgrade_fcv_after
+  failed_when: (mongodb_upgrade_fcv_after.rc | default(1) != 0)
 
 - name: Upgrade | Hop | Validate release
   ansible.builtin.assert:
