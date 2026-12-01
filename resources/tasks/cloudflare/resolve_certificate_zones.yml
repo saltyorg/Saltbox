@@ -26,6 +26,7 @@
     - name: Cloudflare | Set certificate validation zones
       ansible.builtin.set_fact:
         traefik_certificate_authoritative_zones: "{{ _cloudflare_certificate_zone_catalog.zones }}"
+        cloudflare_zone_ids: "{{ _cloudflare_certificate_zone_catalog.zone_ids }}"
   rescue:
     - name: Cloudflare | Report Zone permission failure
       ansible.builtin.include_tasks: "{{ resources_tasks_path }}/cloudflare/permission_failure.yml"

@@ -49,6 +49,14 @@ zones:
   returned: always
   sample:
     - example.com
+zone_ids:
+  description:
+    - Zone ID for each normalized zone name that occurs exactly once among the accessible zones.
+    - Names that occur more than once are left out so callers fall back to their own lookup.
+  type: dict
+  returned: always
+  sample:
+    example.com: 023e105f4ecef8ad9ca31a8372d0c353
 changed:
   description: Whether any state changed; always false.
   type: bool
@@ -63,12 +71,21 @@ if TYPE_CHECKING:
     from cloudflare import Cloudflare
 
 
-def fetch_zone_names(client: Cloudflare) -> list[str]:
+def fetch_zone_catalog(client: Cloudflare) -> tuple[list[str], dict[str, str]]:
     response = client.zones.list(per_page=50)
     zone_names: list[str] = []
+    zone_ids: dict[str, list[str]] = {}
     for page in response.iter_pages():
-        zone_names.extend(zone.name.rstrip(".").casefold() for zone in page.result)
-    return list(dict.fromkeys(zone_names))
+        for zone in page.result:
+            name = zone.name.rstrip(".").casefold()
+            zone_names.append(name)
+            zone_ids.setdefault(name, []).append(zone.id)
+    unique_ids = {name: ids[0] for name, ids in zone_ids.items() if len(ids) == 1}
+    return list(dict.fromkeys(zone_names)), unique_ids
+
+
+def fetch_zone_names(client: Cloudflare) -> list[str]:
+    return fetch_zone_catalog(client)[0]
 
 
 def main() -> None:
@@ -109,13 +126,13 @@ def main() -> None:
             client = Cloudflare(api_token=auth_token)
         else:
             client = Cloudflare(api_email=auth_email, api_key=auth_key)
-        zones = fetch_zone_names(client)
+        zones, zone_ids = fetch_zone_catalog(client)
     except CloudflareError as exc:
         module.fail_json(
             msg=(f"unable to fetch Cloudflare zones ({type(exc).__name__})")
         )
 
-    module.exit_json(changed=False, zones=zones)
+    module.exit_json(changed=False, zones=zones, zone_ids=zone_ids)
 
 
 if __name__ == "__main__":

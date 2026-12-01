@@ -27,6 +27,7 @@
     auth_key: "{{ cloudflare_api_key | default(omit, true) }}"
     auth_token: "{{ cloudflare_scoped_token | default(omit, true) }}"
     zone_name: "{{ dns_zone }}"
+    zone_id: "{{ (cloudflare_zone_ids | default({})).get(dns_zone | string | trim | regex_replace('\\.$', '') | lower) | default(omit, true) }}"
     record: "{{ dns_record }}.{{ dns_zone }}"
   register: cloudflare_record
 

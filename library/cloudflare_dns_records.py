@@ -41,6 +41,12 @@ options:
             - C(@) and C(@.example.com) are accepted as zone-apex records
         required: true
         type: str
+    zone_id:
+        description:
+            - Cloudflare zone ID for O(zone_name), when the caller already knows it
+            - When omitted or empty, the module looks the zone ID up by name
+        required: false
+        type: str
 """
 
 EXAMPLES = """
@@ -204,6 +210,7 @@ def run_module() -> None:
         "auth_token": {"type": "str", "required": False, "no_log": True},
         "zone_name": {"type": "str", "required": True},
         "record": {"type": "str", "required": True},
+        "zone_id": {"type": "str", "required": False},
     }
 
     result: dict[str, bool | str | list[dict[str, object]]] = {
@@ -241,8 +248,10 @@ def run_module() -> None:
         else:
             cf = Cloudflare(api_email=auth_email, api_key=auth_key)
 
-        # Fetch zone ID
-        zone_id = get_zone_id(cf, zone_name, module)
+        # Fetch zone ID unless the caller supplied it
+        zone_id = (module.params.get("zone_id") or "").strip() or get_zone_id(
+            cf, zone_name, module
+        )
         result["zone_id"] = zone_id
 
         # Fetch DNS records
