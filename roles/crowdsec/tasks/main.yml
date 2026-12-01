@@ -117,91 +117,42 @@
 
 - name: Install collections
   ansible.builtin.command:
-    argv:
-      - "cscli"
-      - "collections"
-      - "install"
-      - "{{ item }}"
-      - "--force"
-  loop: "{{ crowdsec_collections_install }}"
+    argv: "{{ ['cscli', 'collections', 'install'] + crowdsec_collections_install + ['--force'] }}"
   when: (crowdsec_collections_install | length > 0)
 
 - name: Install scenarios
   ansible.builtin.command:
-    argv:
-      - "cscli"
-      - "scenarios"
-      - "install"
-      - "{{ item }}"
-      - "--force"
-  loop: "{{ crowdsec_scenarios_install }}"
+    argv: "{{ ['cscli', 'scenarios', 'install'] + crowdsec_scenarios_install + ['--force'] }}"
   when: (crowdsec_scenarios_install | length > 0)
 
 - name: Install parsers
   ansible.builtin.command:
-    argv:
-      - "cscli"
-      - "parsers"
-      - "install"
-      - "{{ item }}"
-      - "--force"
-  loop: "{{ crowdsec_parsers_install }}"
+    argv: "{{ ['cscli', 'parsers', 'install'] + crowdsec_parsers_install + ['--force'] }}"
   when: (crowdsec_parsers_install | length > 0)
 
 - name: Install postoverflows
   ansible.builtin.command:
-    argv:
-      - "cscli"
-      - "postoverflows"
-      - "install"
-      - "{{ item }}"
-      - "--force"
-  loop: "{{ crowdsec_postoverflows_install }}"
+    argv: "{{ ['cscli', 'postoverflows', 'install'] + crowdsec_postoverflows_install + ['--force'] }}"
   when: (crowdsec_postoverflows_install | length > 0)
 
 - name: Remove collections
   ansible.builtin.command:
-    argv:
-      - "cscli"
-      - "collections"
-      - "remove"
-      - "{{ item }}"
-      - "--force"
-  loop: "{{ crowdsec_collections_remove }}"
+    argv: "{{ ['cscli', 'collections', 'remove'] + crowdsec_collections_remove + ['--force'] }}"
   when: (crowdsec_collections_remove | length > 0)
 
 - name: Remove scenarios
   ansible.builtin.command:
-    argv:
-      - "cscli"
-      - "scenarios"
-      - "remove"
-      - "{{ item }}"
-      - "--force"
-  loop: "{{ crowdsec_scenarios_remove }}"
+    argv: "{{ ['cscli', 'scenarios', 'remove'] + crowdsec_scenarios_remove + ['--force'] }}"
   when: (crowdsec_scenarios_remove | length > 0)
 
 - name: Remove parsers
   ansible.builtin.command:
-    argv:
-      - "cscli"
-      - "parsers"
-      - "remove"
-      - "{{ item }}"
-      - "--force"
-  loop: "{{ crowdsec_parsers_remove }}"
+    argv: "{{ ['cscli', 'parsers', 'remove'] + crowdsec_parsers_remove + ['--force'] }}"
   when: (crowdsec_parsers_remove | length > 0)
 
 - name: Remove postoverflows
   ansible.builtin.command:
-    argv:
-      - "sudo"
-      - "cscli"
-      - "postoverflows"
-      - "remove"
-      - "{{ item }}"
-      - "--force"
-  loop: "{{ crowdsec_postoverflows_remove }}"
+    argv: "{{ ['sudo', 'cscli', 'postoverflows', 'remove'] + crowdsec_postoverflows_remove + ['--force'] }}"
   when: (crowdsec_postoverflows_remove | length > 0)
 
 - name: Stop 'crowdsec' service
