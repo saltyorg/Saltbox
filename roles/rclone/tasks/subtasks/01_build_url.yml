@@ -13,6 +13,8 @@
     name:
       - curl
       - jq
+      - unzip
+      - man-db
 
 - name: Build URL | Check if rclone version was specified
   ansible.builtin.set_fact:

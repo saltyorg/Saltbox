@@ -7,13 +7,6 @@
 #                   GNU General Public License v3.0                     #
 #########################################################################
 ---
-- name: Install Binary | Install common packages
-  ansible.builtin.apt:
-    state: latest
-    name:
-      - unzip
-      - man-db
-
 - name: Install Binary | Create rclone directories
   ansible.builtin.file:
     path: "{{ item }}"
