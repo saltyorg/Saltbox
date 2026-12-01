@@ -11,6 +11,10 @@
   ansible.builtin.stat:
     path: "/dev/dri"
   register: _docker_gpu_dev_dri
+  when:
+    - (_docker_vars._docker_gpu_enabled | bool)
+    - ((use_intel | bool) or (use_nvidia | bool))
+    - (not (_docker_vars._docker_dev_dri_disabled | bool))
 
 - name: Resources | Tasks | Docker | Set Docker GPU Variables | Set GPU variables
   ansible.builtin.set_fact:
@@ -22,7 +26,7 @@
     _docker_dev_dri: "{{ (_docker_vars._docker_gpu_enabled | bool) and
                          ((use_intel | bool) or (use_nvidia | bool)) and
                          not (_docker_vars._docker_dev_dri_disabled | bool) and
-                         (_docker_gpu_dev_dri.stat.exists | bool) }}"
+                         (_docker_gpu_dev_dri.stat.exists | default(false) | bool) }}"
 
 - name: Resources | Tasks | Docker | Set Docker GPU Variables | Initialize Docker GPU outputs
   ansible.builtin.set_fact:
