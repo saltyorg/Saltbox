@@ -7,9 +7,15 @@
 #                   GNU General Public License v3.0                     #
 #########################################################################
 ---
-- name: Setup | Wait 10 seconds
-  ansible.builtin.wait_for:
-    timeout: 10
+- name: Setup | Wait for Portainer API
+  ansible.builtin.uri:
+    url: "http://{{ portainer_name }}:{{ lookup('role_var', '_web_port', role='portainer') }}/api/system/status"
+    method: GET
+    status_code: 200
+  register: portainer_setup_status
+  until: (portainer_setup_status.status | default(0)) == 200
+  retries: 60
+  delay: 1
 
 - name: Setup | Create Saltbox user
   ansible.builtin.uri:
