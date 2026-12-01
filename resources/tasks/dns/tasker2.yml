@@ -8,10 +8,13 @@
 #########################################################################
 ---
 - name: Resources | Tasks | DNS | Tasker | Parse domain
-  tld_parse:
-    url: "{{ dns_zone | default(user.domain) }}"
-    record: "{{ dns_record | default('') }}"
-  register: domain_parsed
+  ansible.builtin.set_fact:
+    domain_parsed: "{{ _tld_parse_url_str | tld_parse(_tld_parse_record_str) }}"
+  vars:
+    _tld_parse_url: "{{ dns_zone | default(user.domain) }}"
+    _tld_parse_record: "{{ dns_record | default('') }}"
+    _tld_parse_url_str: "{{ '' if (_tld_parse_url is none) else (_tld_parse_url if (_tld_parse_url is string) else (_tld_parse_url | string)) }}"
+    _tld_parse_record_str: "{{ '' if (_tld_parse_record is none) else (_tld_parse_record if (_tld_parse_record is string) else (_tld_parse_record | string)) }}"
 
 - name: Resources | Tasks | DNS | Tasker | Set '_dns_*' variables
   ansible.builtin.set_fact:

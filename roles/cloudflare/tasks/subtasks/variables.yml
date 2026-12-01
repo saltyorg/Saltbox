@@ -18,9 +18,11 @@
                              else '' }}"
 
 - name: Get FLD
-  tld_parse:
-    url: "{{ dns_zone | default(user.domain) }}"
-  register: domain_parsed
+  ansible.builtin.set_fact:
+    domain_parsed: "{{ _tld_parse_url_str | tld_parse }}"
+  vars:
+    _tld_parse_url: "{{ dns_zone | default(user.domain) }}"
+    _tld_parse_url_str: "{{ '' if (_tld_parse_url is none) else (_tld_parse_url if (_tld_parse_url is string) else (_tld_parse_url | string)) }}"
 
 - name: Variables | Resolve Cloudflare zone
   block:

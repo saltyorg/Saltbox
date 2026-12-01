@@ -9,9 +9,11 @@
 ---
 - name: Resolve Cloudflare zone name
   when: cloudflare_is_enabled
-  tld_parse:
-    url: "{{ user.domain }}"
-  register: diag_cloudflare_domain
+  ansible.builtin.set_fact:
+    diag_cloudflare_domain: "{{ _tld_parse_url_str | tld_parse }}"
+  vars:
+    _tld_parse_url: "{{ user.domain }}"
+    _tld_parse_url_str: "{{ '' if (_tld_parse_url is none) else (_tld_parse_url if (_tld_parse_url is string) else (_tld_parse_url | string)) }}"
 
 - name: Cloudflare API lookup
   when: cloudflare_is_enabled

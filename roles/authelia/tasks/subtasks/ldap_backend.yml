@@ -8,9 +8,10 @@
 ##########################################################################
 ---
 - name: LDAP | Get FLD
-  tld_parse:
-    url: "http://{{ lookup('role_var', '_web_domain', role='authelia') }}"
-  register: authelia_tld_parse
+  ansible.builtin.set_fact:
+    authelia_tld_parse: "{{ _tld_parse_url | tld_parse }}"
+  vars:
+    _tld_parse_url: "http://{{ lookup('role_var', '_web_domain', role='authelia') }}"
 
 - name: LDAP | Import default 'configuration.yml'
   ansible.builtin.template:

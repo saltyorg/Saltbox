@@ -8,9 +8,11 @@
 #########################################################################
 ---
 - name: Cloudflare | Resolve configured zone name
-  tld_parse:
-    url: "{{ user.domain }}"
-  register: _cloudflare_certificate_domain
+  ansible.builtin.set_fact:
+    _cloudflare_certificate_domain: "{{ _tld_parse_url_str | tld_parse }}"
+  vars:
+    _tld_parse_url: "{{ user.domain }}"
+    _tld_parse_url_str: "{{ '' if (_tld_parse_url is none) else (_tld_parse_url if (_tld_parse_url is string) else (_tld_parse_url | string)) }}"
 
 - name: Cloudflare | Resolve accessible zones
   block:
