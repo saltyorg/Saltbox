@@ -43,80 +43,101 @@
     msg: "Installing Rclone version: {{ rclone_version_specified }}"
   when: rclone_version_is_specified
 
-- name: "Install Binary | Download and unarchive rclone"
-  block:
-    - name: "Install Binary | Download and unarchive rclone"
-      ansible.builtin.unarchive:
-        src: "{{ rclone_download_url }}"
-        dest: /tmp
-        copy: false
-        validate_certs: false
-      register: x
-      until: "x is not failed"
-      retries: "{{ ansible_retry_count
-                if (not continuous_integration)
-                else ansible_retry_count_ci }}"
-      delay: 10
-      timeout: 60
-
-  rescue:
-    - name: "Install Binary | Download and unarchive rclone from Github"
-      ansible.builtin.unarchive:
-        src: "{{ rclone_latest_download_url }}"
-        dest: /tmp
-        copy: false
-        validate_certs: false
-      register: x
-      until: "x is not failed"
-      retries: "{{ ansible_retry_count
-                if (not continuous_integration)
-                else ansible_retry_count_ci }}"
-      delay: 10
-      timeout: 60
-
-- name: Install Binary | Find rclone tmp dir
-  ansible.builtin.find:
-    paths: /tmp
-    patterns: rclone-*-linux-amd64
-    file_type: directory
-    recurse: false
-  register: rclone_tmp_dirs
-
-- name: Install Binary | Validate rclone tmp dir
-  ansible.builtin.assert:
-    that:
-      - rclone_tmp_dirs.matched == 1
-
-- name: Install Binary | Copy binary to /usr/bin/rclone
-  ansible.builtin.copy:
-    src: "{{ rclone_tmp_dirs.files[0].path }}/rclone"
-    dest: "/usr/bin/rclone"
-    mode: "0775"
-    owner: root
-    group: root
-    force: true
-
-- name: Install Binary | Make dir for local manpages
-  ansible.builtin.file:
-    path: '/usr/local/share/man/man1'
-    state: directory
-    mode: "0775"
-    owner: root
-    group: root
-
-- name: Install Binary | Copy manpage
-  ansible.builtin.copy:
-    src: "{{ rclone_tmp_dirs.files[0].path }}/rclone.1"
-    dest: /usr/local/share/man/man1/rclone.1
-    mode: "0664"
-    owner: root
-    group: root
-
-- name: Install Binary | Install manpage
+- name: Install Binary | Get installed rclone version
   ansible.builtin.command:
     argv:
-      - "mandb"
+      - "/usr/bin/rclone"
+      - "--version"
+  register: rclone_installed_version_command
   changed_when: false
+  failed_when: false
+
+- name: Install Binary | Compare installed and target rclone versions
+  ansible.builtin.set_fact:
+    rclone_installed_version: "{{ ((rclone_installed_version_command.stdout_lines | default([]) | first | default('')).split()
+                                   + ['', ''])[1]
+                                  | regex_replace('^v', '') }}"
+    rclone_target_version: "{{ ((rclone_latest_release_api.content | from_json).tag_name | regex_replace('^v', ''))
+                            if ((rclone_version_specified == 'latest') and (rclone_latest_release_api.content is defined))
+                            else ('' if (rclone_version_specified in ['latest', 'beta']) else rclone_version_specified) }}"
+
+- name: Install Binary | Install rclone
+  when: ((rclone_target_version | length == 0) or (rclone_installed_version != rclone_target_version))
+  block:
+    - name: "Install Binary | Download and unarchive rclone"
+      block:
+        - name: "Install Binary | Download and unarchive rclone"
+          ansible.builtin.unarchive:
+            src: "{{ rclone_download_url }}"
+            dest: /tmp
+            copy: false
+            validate_certs: false
+          register: x
+          until: "x is not failed"
+          retries: "{{ ansible_retry_count
+                    if (not continuous_integration)
+                    else ansible_retry_count_ci }}"
+          delay: 10
+          timeout: 60
+
+      rescue:
+        - name: "Install Binary | Download and unarchive rclone from Github"
+          ansible.builtin.unarchive:
+            src: "{{ rclone_latest_download_url }}"
+            dest: /tmp
+            copy: false
+            validate_certs: false
+          register: x
+          until: "x is not failed"
+          retries: "{{ ansible_retry_count
+                    if (not continuous_integration)
+                    else ansible_retry_count_ci }}"
+          delay: 10
+          timeout: 60
+
+    - name: Install Binary | Find rclone tmp dir
+      ansible.builtin.find:
+        paths: /tmp
+        patterns: rclone-*-linux-amd64
+        file_type: directory
+        recurse: false
+      register: rclone_tmp_dirs
+
+    - name: Install Binary | Validate rclone tmp dir
+      ansible.builtin.assert:
+        that:
+          - rclone_tmp_dirs.matched == 1
+
+    - name: Install Binary | Copy binary to /usr/bin/rclone
+      ansible.builtin.copy:
+        src: "{{ rclone_tmp_dirs.files[0].path }}/rclone"
+        dest: "/usr/bin/rclone"
+        mode: "0775"
+        owner: root
+        group: root
+        force: true
+
+    - name: Install Binary | Make dir for local manpages
+      ansible.builtin.file:
+        path: '/usr/local/share/man/man1'
+        state: directory
+        mode: "0775"
+        owner: root
+        group: root
+
+    - name: Install Binary | Copy manpage
+      ansible.builtin.copy:
+        src: "{{ rclone_tmp_dirs.files[0].path }}/rclone.1"
+        dest: /usr/local/share/man/man1/rclone.1
+        mode: "0664"
+        owner: root
+        group: root
+
+    - name: Install Binary | Install manpage
+      ansible.builtin.command:
+        argv:
+          - "mandb"
+      changed_when: false
 
 - name: Install Binary | Get rclone version
   ansible.builtin.command:
