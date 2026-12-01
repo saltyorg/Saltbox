@@ -43,9 +43,22 @@
         stop_timeout: "{{ lookup('role_var', '_docker_stop_timeout', role='mariadb', default='10') }}"
         volumes: "{{ lookup('role_var', '_docker_volumes_migration', role='mariadb') }}"
 
-    - name: Wait for 30 seconds
-      ansible.builtin.wait_for:
-        timeout: 30
+    - name: Wait for MariaDB to be ready
+      community.docker.docker_container_exec:
+        container: mariadb
+        argv:
+          - "mariadb"
+          - "--user=root"
+          - "--execute=SELECT 1"
+        env:
+          MYSQL_PWD: "{{ lookup('role_var', '_docker_envs_mysql_root_password', role='mariadb') | string }}"
+      register: mariadb_migration_ready
+      until: (mariadb_migration_ready.rc | default(1) == 0)
+      retries: "{{ lookup('role_var', '_ready_retries', role='mariadb') }}"
+      delay: "{{ lookup('role_var', '_ready_delay', role='mariadb') }}"
+      changed_when: false
+      failed_when: (mariadb_migration_ready.rc | default(1) != 0)
+      no_log: true
 
     - name: Creating database dump
       community.docker.docker_container_exec:
