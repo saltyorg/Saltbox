@@ -16,11 +16,6 @@
   ansible.builtin.include_tasks: "mount_tuning.yml"
   when: (system_mount_tuning_enabled | bool)
 
-- name: "Mounts | Install 'fuse3'"
-  ansible.builtin.apt:
-    name: "fuse3"
-    state: latest
-
 - name: Mounts | Import 'fuse.conf'
   ansible.builtin.copy:
     src: etc/fuse.conf

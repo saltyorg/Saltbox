@@ -7,11 +7,11 @@
 #                   GNU General Public License v3.0                     #
 #########################################################################
 ---
-- name: Logrotate
-  ansible.builtin.include_tasks: "subtasks/logrotate.yml"
-
 - name: APT tasks
   ansible.builtin.include_tasks: "subtasks/apt.yml"
+
+- name: Logrotate
+  ansible.builtin.include_tasks: "subtasks/logrotate.yml"
 
 - name: Devices tasks
   ansible.builtin.include_tasks: "subtasks/devices.yml"

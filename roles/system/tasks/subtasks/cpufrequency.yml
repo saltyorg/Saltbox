@@ -7,19 +7,6 @@
 #                   GNU General Public License v3.0                     #
 #########################################################################
 ---
-- name: CPU Frequency | Install 'cpufrequtils'
-  ansible.builtin.apt:
-    name: cpufrequtils
-    state: latest
-
-- name: CPU Frequency | Install 'linux-tools' for Ubuntu
-  ansible.builtin.apt:
-    state: latest
-    name:
-      - linux-tools-common
-      - linux-tools-generic
-  when: (ansible_facts['distribution'] == 'Ubuntu')
-
 - name: "CPU Frequency | Install 'linux-tools-{{ ansible_facts['kernel'] }}'"
   ansible.builtin.apt:
     name: "linux-tools-{{ ansible_facts['kernel'] }}"

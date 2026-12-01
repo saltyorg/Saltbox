@@ -84,6 +84,16 @@
       - apt-utils
       - byobu
       - pciutils
+      - logrotate
+      - vnstat
+      - ethtool
+      - fuse3
+      - "{{ 'cpufrequtils' if _system_cpufrequency else omit }}"
+      - "{{ 'linux-tools-common' if _system_cpufrequency else omit }}"
+      - "{{ 'linux-tools-generic' if _system_cpufrequency else omit }}"
+  vars:
+    _system_cpufrequency: "{{ (cpu_performance_mode | bool)
+                              and (ansible_facts['ansible_local']['saltbox']['virtualization']['kind'] == 'none') }}"
 
 # https://serverfault.com/a/839563
 # https://raymii.org/s/tutorials/Silent-automatic-apt-get-upgrade.html

@@ -7,13 +7,6 @@
 #                   GNU General Public License v3.0                     #
 #########################################################################
 ---
-- name: Network | Install common packages
-  ansible.builtin.apt:
-    state: latest
-    name:
-      - vnstat
-      - ethtool
-
 - name: Network | Network Tasks Block
   vars:
     system_network_default: >-
