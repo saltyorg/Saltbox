@@ -32,15 +32,11 @@
                                 | first) }}"
   changed_when: false
 
-- name: "MergerFS | Uninstall mergerfs"
-  ansible.builtin.apt:
-    name: mergerfs
-    state: absent
-
 - name: "MergerFS | Install mergerfs"
   ansible.builtin.apt:
     deb: "{{ mergerfs_download_url }}"
     state: present
+    allow_downgrade: true
   register: mergerfs_install_result
   until: "mergerfs_install_result is not failed"
   retries: "{{ ansible_retry_count
