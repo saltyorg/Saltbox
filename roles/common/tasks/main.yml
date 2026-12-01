@@ -60,18 +60,25 @@
     mode: "0664"
   when: (not localhost_yml.stat.exists)
 
-- name: Install required packages
-  ansible.builtin.apt:
-    state: latest
-    name:
-      - apt-transport-https
-      - ca-certificates
-      - software-properties-common
+- name: Fetch PCI Info
+  ansible.builtin.command:
+    argv:
+      - "lspci"
+      - "-Dv"
+      - "-d"
+      - "8086::0300"
+  register: lscpi_resp
+  changed_when: false
+  failed_when: false
+  when: use_intel
 
 - name: Install common packages
   ansible.builtin.apt:
     state: latest
     name:
+      - "apt-transport-https"
+      - "ca-certificates"
+      - "software-properties-common"
       - "nano"
       - "zip"
       - "unzip"
@@ -101,33 +108,8 @@
       - "unrar"
       - "python3-virtualenv"
       - "bash-completion"
-
-- name: Install extra packages
-  ansible.builtin.apt:
-    state: latest
-    name:
       - "run-one"
-
-- name: Fetch PCI Info
-  ansible.builtin.command:
-    argv:
-      - "lspci"
-      - "-Dv"
-      - "-d"
-      - "8086::0300"
-  register: lscpi_resp
-  changed_when: false
-  failed_when: false
-  when: use_intel
-
-- name: Install 'intel-gpu-tools'
-  ansible.builtin.apt:
-    state: latest
-    name:
-      - "intel-gpu-tools"
-  when:
-    - use_intel
-    - ('i915' in lscpi_resp.stdout)
+      - "{{ 'intel-gpu-tools' if (use_intel and ('i915' in lscpi_resp.stdout)) else omit }}"
 
 - name: Check to see if 'unrar' installed
   ansible.builtin.stat:
