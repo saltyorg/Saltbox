@@ -62,10 +62,6 @@
       failed_when: mariadb_migration_dump.rc != 0
       no_log: true
 
-    - name: Wait for 5 seconds
-      ansible.builtin.wait_for:
-        timeout: 5
-
     - name: Remove existing Docker container
       ansible.builtin.include_tasks: "{{ resources_tasks_path }}/docker/remove_docker_container.yml"
       vars:
@@ -78,10 +74,6 @@
           - "{{ server_appdata_path }}/mariadb"
           - "{{ server_appdata_path }}/mariadb_legacy"
       register: relocate
-
-    - name: Wait for 5 seconds
-      ansible.builtin.wait_for:
-        timeout: 5
 
     - name: Remove '{{ server_appdata_path }}/mariadb/'
       ansible.builtin.file:
