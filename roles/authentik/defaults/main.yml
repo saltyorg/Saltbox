@@ -53,11 +53,14 @@ authentik_role_postgres_docker_healthcheck:
   test:
     - "CMD"
     - "pg_isready"
+    - "-h"
+    - "127.0.0.1"
     - "-d"
     - "{{ lookup('role_var', '_postgres_docker_env_db', role='authentik') }}"
     - "-U"
     - "{{ lookup('role_var', '_postgres_user', role='authentik', default=lookup('role_var', '_docker_env_user', role='postgres'), default_if_empty=true) }}"
   start_period: 20s
+  start_interval: 1s
   interval: 30s
   retries: 5
   timeout: 5s

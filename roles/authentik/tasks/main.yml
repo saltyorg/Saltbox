@@ -88,8 +88,8 @@
     name: "{{ lookup('role_var', '_postgres_name', role='authentik') }}"
   until: "authentik_postgres_container_info.container.State.Health.Status == 'healthy'"
   register: authentik_postgres_container_info
-  retries: 15
-  delay: 10
+  retries: 150
+  delay: 1
   when: lookup('role_var', '_postgres_deploy', role='authentik')
 
 - name: Create Docker container
