@@ -381,10 +381,6 @@
     - name: Snapshot | Start Docker containers
       when: use_snapshot
       block:
-        - name: "Snapshot | Wait for 5 seconds before starting Docker containers"
-          ansible.builtin.wait_for:
-            timeout: 5
-
         - name: Start Saltbox Docker containers
           ansible.builtin.include_tasks: "{{ resources_tasks_path }}/docker/start_saltbox_docker_containers.yml"
           when:
@@ -618,10 +614,6 @@
         - docker_service_running
         - (not use_snapshot)
       block:
-        - name: "Wait for 5 seconds before starting Docker containers"
-          ansible.builtin.wait_for:
-            timeout: 5
-
         - name: Start Saltbox Docker containers
           ansible.builtin.include_tasks: "{{ resources_tasks_path }}/docker/start_saltbox_docker_containers.yml"
           when:
@@ -760,10 +752,6 @@
         - (docker_containers is defined)
         - (docker_containers | length > 0)
       block:
-        - name: "Wait for 5 seconds before starting Docker containers"
-          ansible.builtin.wait_for:
-            timeout: 5
-
         - name: Start Saltbox Docker containers
           ansible.builtin.include_tasks: "{{ resources_tasks_path }}/docker/start_saltbox_docker_containers.yml"
           when:
