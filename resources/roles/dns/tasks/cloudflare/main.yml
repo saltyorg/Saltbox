@@ -7,14 +7,6 @@
 #                   GNU General Public License v3.0                     #
 #########################################################################
 ---
-- name: Cloudflare | Cleanup legacy folders
-  ansible.builtin.file:
-    path: "{{ item }}"
-    state: absent
-  loop:
-    - "/srv/cloudflare"
-    - "/srv/cloudflare-helper"
-
 ## cloudflare_dns only appends the zone to a record that does not already end with the zone name,
 ## so a zone-relative record such as 'saltbox.dev' (saltbox.dev.saltbox.dev) in zone 'saltbox.dev'
 ## would be written to the zone apex instead.
