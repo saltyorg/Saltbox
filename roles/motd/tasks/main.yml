@@ -16,14 +16,8 @@
       - jq
       - toilet
       - boxes
-
-- name: Install required packages
-  ansible.builtin.apt:
-    state: latest
-    name:
       - update-motd
       - update-notifier-common
-  when: (ansible_facts['distribution'] | lower == 'ubuntu')
 
 - name: Remove existing motd
   ansible.builtin.file:
