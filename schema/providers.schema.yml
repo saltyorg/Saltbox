@@ -1,0 +1,102 @@
+# Saltbox DNS Providers Configuration Schema
+# This schema validates the providers.yml configuration file
+
+cloudns:
+  type: object
+  required: false
+  properties:
+    client_id:
+      type: string
+    email:
+      type: string
+      format: email
+    password:
+      type: string
+
+duckdns:
+  type: object
+  required: false
+  properties:
+    token:
+      type: string
+
+dynu:
+  type: object
+  required: false
+  properties:
+    api_key:
+      type: string
+
+godaddy:
+  type: object
+  required: false
+  properties:
+    api_key:
+      type: string
+    api_secret:
+      type: string
+
+hetzner:
+  type: object
+  required: false
+  properties:
+    api_key:
+      type: string
+
+linode:
+  type: object
+  required: false
+  properties:
+    token:
+      type: string
+
+namecheap:
+  type: object
+  required: false
+  properties:
+    api_key:
+      type: string
+    api_user:
+      type: string
+
+namedotcom:
+  type: object
+  required: false
+  properties:
+    api_token:
+      type: string
+    server:
+      type: string
+      format: hostname
+    username:
+      type: string
+
+netcup:
+  type: object
+  required: false
+  properties:
+    api_key:
+      type: string
+    api_password:
+      type: string
+    customer_number:
+      type: number
+
+porkbun:
+  type: object
+  required: false
+  properties:
+    api_key:
+      type: string
+    secret_key:
+      type: string
+
+powerdns:
+  type: object
+  required: false
+  properties:
+    api_key:
+      type: string
+    api_url:
+      type: string
+      format: url
