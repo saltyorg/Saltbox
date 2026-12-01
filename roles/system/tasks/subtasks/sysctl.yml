@@ -7,14 +7,6 @@
 #                   GNU General Public License v3.0                     #
 #########################################################################
 ---
-- name: sysctl | Tuning
-  ansible.posix.sysctl:
-    name: "{{ item.key }}"
-    value: "{{ item.value }}"
-    state: present
-  ignore_errors: true
-  loop: "{{ sysctl_settings | dict2items }}"
-
 - name: sysctl | Check to see if '/proc/sys/net/core/netdev_budget_usecs' exists
   ansible.builtin.stat:
     path: "/proc/sys/net/core/netdev_budget_usecs"
@@ -45,26 +37,35 @@
                        else '' }}"
   when: netdev_budget_usecs.stat.exists
 
-- name: sysctl | Tuning - 'netdev_budget_usecs'
-  ansible.posix.sysctl:
-    name: "{{ item.name }}"
-    value: "{{ item.value }}"
-    state: present
-  ignore_errors: true
-  loop:
-    # Set netdev_budget_usecs
-    - { name: net.core.netdev_budget_usecs, value: "{{ sysctl_netdev_budget_usecs }}" }
-  when:
-    - netdev_budget_usecs.stat.exists
-    - ((sysctl_netdev_budget_usecs | int) != 5000 or (kernel_config_hz | int) == 1000)
+- name: sysctl | Apply Saltbox sysctl settings
+  vars:
+    sysctl_netdev_budget_usecs_enabled: "{{ netdev_budget_usecs.stat.exists
+                                            and (((sysctl_netdev_budget_usecs | int) != 5000)
+                                                 or ((kernel_config_hz | default('') | int) == 1000)) }}"
+  block:
+    - name: sysctl | Import Saltbox sysctl settings
+      ansible.builtin.template:
+        src: 99-sysctl-saltbox.conf.j2
+        dest: /etc/sysctl.d/99-sysctl-saltbox.conf
+        owner: root
+        group: root
+        mode: "0644"
 
-- name: sysctl | Remove old settings
-  ansible.posix.sysctl:
-    name: "{{ item }}"
-    state: absent
-    reload: true
-  ignore_errors: true
-  loop: "{{ sysctl_remove_settings }}"
+    - name: sysctl | Check to see if '/etc/sysctl.conf' exists
+      ansible.builtin.stat:
+        path: /etc/sysctl.conf
+      register: sysctl_conf
+
+    - name: sysctl | Remove Saltbox settings from '/etc/sysctl.conf'
+      ansible.builtin.replace:
+        path: /etc/sysctl.conf
+        regexp: "^[ \\t]*({{ _sysctl_saltbox_keys | map('regex_escape') | join('|') }})[ \\t]*=.*\\n?"
+        replace: ""
+      vars:
+        _sysctl_saltbox_keys: "{{ (sysctl_settings.keys() | list)
+                                  + (['net.core.netdev_budget_usecs'] if sysctl_netdev_budget_usecs_enabled else [])
+                                  + sysctl_remove_settings }}"
+      when: sysctl_conf.stat.exists
 
 - name: sysctl | Reload sysctl settings.
   ansible.builtin.command:

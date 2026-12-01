@@ -1,0 +1,16 @@
+# /etc/sysctl.d/99-sysctl-saltbox.conf
+#########################################################################
+# Title:         Saltbox: System | sysctl settings                      #
+# Author(s):     salty                                                  #
+# URL:           https://github.com/saltyorg/Saltbox                    #
+# --                                                                    #
+#########################################################################
+#                   GNU General Public License v3.0                     #
+#########################################################################
+# Managed by Saltbox; changes are overwritten. Override sysctl_settings instead.
+{% for key, value in sysctl_settings.items() %}
+{{ key }}={{ value }}
+{% endfor %}
+{% if sysctl_netdev_budget_usecs_enabled %}
+net.core.netdev_budget_usecs={{ sysctl_netdev_budget_usecs }}
+{% endif %}
