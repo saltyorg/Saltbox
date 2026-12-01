@@ -20,10 +20,6 @@
 - name: Create Docker container
   ansible.builtin.include_tasks: "{{ resources_tasks_path }}/docker/create_docker_container.yml"
 
-- name: Post-Migration tasks
-  ansible.builtin.include_tasks: post-migration.yml
-  when: (mariadb_name == "mariadb")
-
 - name: Wait for MariaDB to be ready
   community.docker.docker_container_exec:
     container: "{{ lookup('role_var', '_docker_container', role='mariadb') }}"
@@ -37,3 +33,7 @@
   delay: "{{ lookup('role_var', '_ready_delay', role='mariadb') }}"
   changed_when: false
   failed_when: (mariadb_ready.rc | default(1) != 0)
+
+- name: Post-Migration tasks
+  ansible.builtin.include_tasks: post-migration.yml
+  when: (mariadb_name == "mariadb")

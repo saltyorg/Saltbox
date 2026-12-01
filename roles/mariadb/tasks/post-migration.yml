@@ -17,10 +17,6 @@
     - subfolder.stat.exists
     - dump.stat.exists
   block:
-    - name: Wait for 60 seconds
-      ansible.builtin.wait_for:
-        timeout: 60
-
     - name: Restore MariaDB migration data
       block:
         - name: Copy database dump into MariaDB container
