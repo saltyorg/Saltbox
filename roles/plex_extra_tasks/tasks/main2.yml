@@ -28,7 +28,8 @@
       - "ls '/usr/lib/plexmediaserver/Plex Media Server'"
   register: pms_check
   until: pms_check.stderr.find("No such file or directory") == -1
-  retries: 600
+  retries: 3000
+  delay: 1
   changed_when: false
   failed_when: pms_check.rc == 1 or pms_check.rc > 2
 
@@ -42,8 +43,8 @@
         timeout: 5
       register: plex_status_result
       until: plex_status_result.status == 200
-      retries: 12
-      delay: 10
+      retries: 120
+      delay: 1
 
   rescue:
     - name: Fail startup timeout for a new Plex installation
@@ -77,8 +78,8 @@
         timeout: 5
       register: plex_status_result
       until: plex_status_result.status == 200
-      retries: 720
-      delay: 10
+      retries: 7200
+      delay: 1
 
 - name: Set transcodes folder ownership
   ansible.builtin.include_tasks: "{{ resources_tasks_path }}/directories/chown.yml"
