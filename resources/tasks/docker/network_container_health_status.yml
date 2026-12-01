@@ -7,14 +7,17 @@
 #                   GNU General Public License v3.0                                        #
 ############################################################################################
 ---
-- name: "Resources | Tasks | Docker | Network Container Health Status | Wait for {{ docker_network_container_health_delay }} seconds before checking status"
-  ansible.builtin.wait_for:
-    timeout: "{{ docker_network_container_health_delay }}"
-
 - name: "Resources | Tasks | Docker | Network Container Health Status | Check health of network linked container"
   community.docker.docker_container_info:
     name: "{{ network_container_target }}"
   register: docker_info
+  until: (docker_info.exists is not defined)
+         or (not docker_info.exists)
+         or ((docker_info.container.State.Health.Status | default('')) == 'healthy')
+         or ((docker_info.attempts | default(1) | int) > (docker_network_container_health_delay | int))
+  retries: "{{ (docker_network_container_health_delay | int) + 1 }}"
+  delay: 1
+  failed_when: (docker_info.exists is not defined)
 
 - name: "Resources | Tasks | Docker | Network Container Health Status | Fail if network linked container does not exist"
   ansible.builtin.fail:
