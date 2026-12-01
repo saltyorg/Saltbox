@@ -58,8 +58,6 @@ arcane_role_postgres_docker_healthcheck:
   test:
     - CMD
     - pg_isready
-    - "-h"
-    - 127.0.0.1
     - "-d"
     - "{{ lookup('role_var', '_postgres_docker_env_db', role='arcane') }}"
     - "-U"
