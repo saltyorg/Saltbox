@@ -26,7 +26,6 @@
     argv:
       - "healthcheck.sh"
       - "--connect"
-      - "--innodb_initialized"
   register: mariadb_ready
   until: (mariadb_ready.rc | default(1) == 0)
   retries: "{{ lookup('role_var', '_ready_retries', role='mariadb') }}"
