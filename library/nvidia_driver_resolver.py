@@ -16,6 +16,7 @@ module: nvidia_driver_resolver
 short_description: Resolve a hardware-compatible NVIDIA driver
 description:
   - Inventories NVIDIA display devices from sysfs.
+  - Skips devices bound to a passthrough driver such as vfio-pci.
   - Uses NVIDIA Driver Assistant metadata to reject unsupported hardware.
   - Selects a compatible release while applying Saltbox branch and patch policy.
 options:
@@ -94,7 +95,7 @@ EXAMPLES = r"""
 
 RETURN = r"""
 devices:
-  description: Detected NVIDIA devices and their compatibility metadata.
+  description: Detected NVIDIA devices, excluding passthrough-bound ones, with compatibility metadata.
   type: list
   elements: dict
   returned: always
@@ -135,6 +136,8 @@ checksum_url:
 
 VERSION_PATTERN = r"[0-9]+(?:\.[0-9]+)+"
 
+PASSTHROUGH_DRIVERS = frozenset({"vfio-pci", "pci-stub"})
+
 
 def version_key(version: str) -> tuple[int, ...]:
     """Return a numeric key for dotted NVIDIA versions."""
@@ -150,6 +153,13 @@ def _read_text(path: str) -> str:
 
 def _normalise_pci_id(value: str) -> str:
     return "0x{}".format(value.lower().removeprefix("0x").zfill(4).upper())
+
+
+def _bound_driver(device_path: str) -> str | None:
+    try:
+        return os.path.basename(os.readlink(os.path.join(device_path, "driver")))
+    except OSError:
+        return None
 
 
 def inventory_devices(sysfs_path: str, catalog: dict[str, Any]) -> list[dict[str, Any]]:
@@ -168,6 +178,8 @@ def inventory_devices(sysfs_path: str, catalog: dict[str, Any]) -> list[dict[str
         except OSError:
             continue
         if vendor != "0x10de" or not pci_class.startswith("0x03"):
+            continue
+        if _bound_driver(device_path) in PASSTHROUGH_DRIVERS:
             continue
 
         device_id = _normalise_pci_id(_read_text(os.path.join(device_path, "device")))
