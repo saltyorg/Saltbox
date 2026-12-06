@@ -85,14 +85,18 @@
       delay: 10
       until: nvidia_driver_releases_download is succeeded
 
-    - name: Download pinned Keylase patch
+    - name: Remove previously pinned Keylase patch
+      ansible.builtin.file:
+        path: "{{ nvidia_driver_cache_path }}/patch-e7a28468a9ed1c105b141fc046ca14e05b6e1d46.sh"
+        state: absent
+
+    - name: Download Keylase patch
       ansible.builtin.get_url:
         url: "{{ nvidia_patch_download_url }}"
         dest: "{{ nvidia_patch_download_dest }}"
         owner: root
         group: root
         mode: "0700"
-        checksum: "{{ nvidia_patch_checksum }}"
         force: true
       register: nvidia_patch_download
       retries: 5

@@ -7,15 +7,6 @@
 #                   GNU General Public License v3.0                     #
 #########################################################################
 ---
-- name: Patch | Verify selected version is supported
-  ansible.builtin.command:
-    argv:
-      - /bin/bash
-      - "{{ nvidia_patch_download_dest }}"
-      - -c
-      - "{{ nvidia_driver_resolution.resolved_version }}"
-  changed_when: false
-
 - name: Patch | Apply Nvidia encode patch
   ansible.builtin.command:
     argv:

@@ -101,13 +101,9 @@ nvidia_driver_assistant_catalog_path: "/usr/share/nvidia-driver-assistant/suppor
 # Patch
 ################################
 
-nvidia_patch_revision: "e7a28468a9ed1c105b141fc046ca14e05b6e1d46"
+nvidia_patch_download_url: "https://raw.githubusercontent.com/keylase/nvidia-patch/master/patch.sh"
 
-nvidia_patch_download_url: "https://raw.githubusercontent.com/keylase/nvidia-patch/{{ nvidia_patch_revision }}/patch.sh"
-
-nvidia_patch_download_dest: "{{ nvidia_driver_cache_path }}/patch-{{ nvidia_patch_revision }}.sh"
-
-nvidia_patch_checksum: "sha256:f17ad6fa1afe56fa74d9eaee27cd9fbae6ff0b4c4797dc21a1ef0917fbe4840f"
+nvidia_patch_download_dest: "{{ nvidia_driver_cache_path }}/patch.sh"
 
 nvidia_patch_backup_file_location: "/opt/nvidia/libnvidia-encode-backup"
 

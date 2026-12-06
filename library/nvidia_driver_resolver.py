@@ -31,7 +31,9 @@ options:
     required: true
   patch_path:
     description:
-      - Path to the pinned Keylase patch script used to identify supported releases.
+      - Path to the Keylase patch script.
+      - Its C(-l) output lists the releases the patch supports.
+      - Required when patching applies to the detected GPUs.
     type: path
     required: false
   driver_version:
@@ -58,7 +60,7 @@ options:
     default: lts
   patch_enabled:
     description:
-      - Whether compatible GeForce releases should be constrained to the pinned Keylase patch.
+      - Whether GeForce driver selection is limited to releases the Keylase patch supports.
     type: bool
     default: true
   minimum_legacy_branch:
@@ -117,7 +119,7 @@ geforce_present:
   type: bool
   returned: always
 patch_required:
-  description: Whether the pinned Keylase patch should be applied.
+  description: Whether the Keylase patch should be applied.
   type: bool
   returned: always
 driver_url:
@@ -131,9 +133,12 @@ checksum_url:
 """
 
 
+VERSION_PATTERN = r"[0-9]+(?:\.[0-9]+)+"
+
+
 def version_key(version: str) -> tuple[int, ...]:
     """Return a numeric key for dotted NVIDIA versions."""
-    if not re.fullmatch(r"[0-9]+(?:\.[0-9]+)+", version):
+    if not re.fullmatch(VERSION_PATTERN, version):
         raise ValueError(f"invalid NVIDIA driver version: {version}")
     return tuple(int(part) for part in version.split("."))
 
@@ -223,9 +228,31 @@ def inventory_devices(sysfs_path: str, catalog: dict[str, Any]) -> list[dict[str
     return devices
 
 
-def patch_versions(patch_content: str) -> set[str]:
-    """Extract exact versions from Keylase's associative patch table."""
-    return set(re.findall(r'^\s*\["([0-9.]+)"\]=', patch_content, flags=re.MULTILINE))
+def keylase_versions(rc: int, stdout: str, stderr: str) -> set[str]:
+    """Validate the output of Keylase's ``patch.sh -l`` version listing."""
+    if rc != 0:
+        detail = stderr.strip() or stdout.strip() or "no output"
+        raise ValueError(
+            f"the Keylase patch script failed to list supported versions (rc {rc}): {detail}"
+        )
+    versions = [line.strip() for line in stdout.splitlines() if line.strip()]
+    if not versions:
+        raise ValueError("the Keylase patch script listed no supported versions")
+    invalid = [
+        version for version in versions if not re.fullmatch(VERSION_PATTERN, version)
+    ]
+    if invalid:
+        raise ValueError(
+            "the Keylase patch script listed invalid versions: {}".format(
+                ", ".join(invalid[:5])
+            )
+        )
+    return set(versions)
+
+
+def geforce_present(devices: list[dict[str, Any]]) -> bool:
+    """Return whether any detected product is a GeForce GPU."""
+    return any("geforce" in str(device.get("name", "")).lower() for device in devices)
 
 
 def validate_supported_products(devices: list[dict[str, Any]], content: str) -> None:
@@ -300,13 +327,16 @@ def _module_flavor(devices: list[dict[str, Any]], requested: str) -> str:
     return normalized
 
 
-def _release_versions(releases: dict[str, Any], branch: str) -> list[str]:
+def _release_versions(
+    releases: dict[str, Any], branch: str, allowed: set[str] | None = None
+) -> list[str]:
     branch_data = releases.get(branch, {})
     versions = [
         release.get("release_version")
         for release in branch_data.get("driver_info", [])
         if release.get("release_version")
         and "x86_64" in release.get("architectures", [])
+        and (allowed is None or release.get("release_version") in allowed)
     ]
     return sorted(set(versions), key=version_key, reverse=True)
 
@@ -315,6 +345,7 @@ def _automatic_branch(
     releases: dict[str, Any],
     maximum_branch: int | None,
     branch_preference: str,
+    allowed: set[str] | None = None,
 ) -> str:
     def eligible(branch_type: str) -> list[str]:
         return sorted(
@@ -324,7 +355,7 @@ def _automatic_branch(
                 if str(data.get("type", "")).lower() == branch_type
                 and str(branch).isdigit()
                 and (maximum_branch is None or int(branch) <= maximum_branch)
-                and _release_versions(releases, str(branch))
+                and _release_versions(releases, str(branch), allowed)
             ],
             key=int,
             reverse=True,
@@ -339,6 +370,11 @@ def _automatic_branch(
     production = eligible("production branch")
     if production:
         return production[0]
+    if allowed is not None:
+        raise ValueError(
+            "no compatible LTS or production NVIDIA driver branch has a release supported by "
+            "the Keylase patch; set nvidia_patch_enabled to false to install an unpatched driver"
+        )
     raise ValueError(
         "no compatible LTS or production NVIDIA driver branch is available"
     )
@@ -387,12 +423,11 @@ def resolve_driver(
         )
 
     maximum_branch = min(legacy_branches) if legacy_branches else None
-    geforce_present = any(
-        "geforce" in str(device.get("name", "")).lower() for device in devices
-    )
+    has_geforce = geforce_present(devices)
     should_patch = bool(
-        patch_enabled and geforce_present and driver_version.lower() != "ignore"
+        patch_enabled and has_geforce and driver_version.lower() != "ignore"
     )
+    allowed_versions = supported_patch_versions if should_patch else None
     selected_flavor = _module_flavor(devices, module_flavor)
 
     requested_version = driver_version.strip()
@@ -404,7 +439,7 @@ def resolve_driver(
             "resolved_version": "ignore",
             "resolved_branch": "external",
             "module_flavor": selected_flavor,
-            "geforce_present": geforce_present,
+            "geforce_present": has_geforce,
             "patch_required": False,
             "driver_url": "",
             "checksum_url": "",
@@ -413,7 +448,7 @@ def resolve_driver(
     if requested_version.lower() == "latest":
         if requested_branch == "auto":
             selected_branch = _automatic_branch(
-                releases, maximum_branch, branch_preference
+                releases, maximum_branch, branch_preference, allowed_versions
             )
         else:
             if not requested_branch.isdigit():
@@ -425,14 +460,13 @@ def resolve_driver(
                 raise ValueError(
                     f"driver branch {selected_branch} exceeds the R{maximum_branch} hardware support ceiling"
                 )
-        candidates = _release_versions(releases, selected_branch)
-        if should_patch:
-            candidates = [
-                version for version in candidates if version in supported_patch_versions
-            ]
+        candidates = _release_versions(releases, selected_branch, allowed_versions)
         if not candidates:
             qualifier = (
-                " also supported by the pinned Keylase patch" if should_patch else ""
+                " also supported by the Keylase patch; choose another branch or set "
+                "nvidia_patch_enabled to false"
+                if should_patch
+                else ""
             )
             raise ValueError(
                 f"no x86_64 driver release is available in branch {selected_branch}{qualifier}"
@@ -452,7 +486,7 @@ def resolve_driver(
             )
         if should_patch and selected_version not in supported_patch_versions:
             raise ValueError(
-                f"driver {selected_version} is not supported by the pinned Keylase patch; choose a supported version "
+                f"driver {selected_version} is not supported by the Keylase patch; choose a supported version "
                 "or set nvidia_patch_enabled to false"
             )
 
@@ -464,7 +498,7 @@ def resolve_driver(
         "resolved_version": selected_version,
         "resolved_branch": selected_branch,
         "module_flavor": selected_flavor,
-        "geforce_present": geforce_present,
+        "geforce_present": has_geforce,
         "patch_required": should_patch,
         "driver_url": f"{base_url}/{filename}",
         "checksum_url": f"{base_url}/{filename}.sha256sum",
@@ -499,16 +533,25 @@ def main() -> None:
             catalog = json.load(stream)
         with open(module.params["releases_path"], "r", encoding="utf-8") as stream:
             releases = json.load(stream)
-        patch_content = (
-            _read_text(module.params["patch_path"])
-            if module.params["patch_path"]
-            else ""
-        )
         devices = inventory_devices(module.params["sysfs_path"], catalog)
+        supported_patch_versions: set[str] = set()
+        if (
+            module.params["patch_enabled"]
+            and module.params["driver_version"].strip().lower() != "ignore"
+            and geforce_present(devices)
+        ):
+            if not module.params["patch_path"]:
+                raise ValueError(
+                    "patch_path is required to apply the Keylase patch to GeForce GPUs"
+                )
+            rc, stdout, stderr = module.run_command(
+                ["/bin/bash", module.params["patch_path"], "-l"]
+            )
+            supported_patch_versions = keylase_versions(rc, stdout, stderr)
         result = resolve_driver(
             devices=devices,
             releases=releases,
-            supported_patch_versions=patch_versions(patch_content),
+            supported_patch_versions=supported_patch_versions,
             driver_version=module.params["driver_version"],
             driver_branch=module.params["driver_branch"],
             module_flavor=module.params["module_flavor"],

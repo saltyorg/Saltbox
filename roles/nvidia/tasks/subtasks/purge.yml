@@ -35,7 +35,7 @@
     state: stopped
   when: "('nvidia-persistenced.service' in ansible_facts['services'])"
 
-- name: Purge | Check for pinned Keylase patch
+- name: Purge | Check for Keylase patch
   ansible.builtin.stat:
     path: "{{ nvidia_patch_download_dest }}"
   register: nvidia_purge_patch
