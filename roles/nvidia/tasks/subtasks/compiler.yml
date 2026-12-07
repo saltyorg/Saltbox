@@ -1,0 +1,62 @@
+#########################################################################
+# Title:         Saltbox: Nvidia | Compiler Tasks                       #
+# Author(s):     salty                                                  #
+# URL:           https://github.com/saltyorg/Saltbox                    #
+# --                                                                    #
+#########################################################################
+#                   GNU General Public License v3.0                     #
+#########################################################################
+---
+# Resolves and installs the GCC major that built nvidia_compiler_kernel and
+# sets nvidia_kernel_gcc_major. Kernel modules must be built with that compiler.
+- name: Compiler | Check for kernel configuration in /boot
+  ansible.builtin.stat:
+    path: "/boot/config-{{ nvidia_compiler_kernel }}"
+  register: nvidia_kernel_boot_config
+
+- name: Compiler | Read kernel GCC version
+  ansible.builtin.command:
+    argv:
+      - /usr/bin/awk
+      - -F=
+      - '/^CONFIG_GCC_VERSION=/{ print int($2 / 10000); found=1 } END { if (!found) exit 1 }'
+      - "{{ nvidia_kernel_boot_config.stat.exists
+            | ternary('/boot/config-' ~ nvidia_compiler_kernel,
+                      '/lib/modules/' ~ nvidia_compiler_kernel ~ '/build/.config') }}"
+  register: nvidia_kernel_gcc_query
+  changed_when: false
+  failed_when: false
+
+- name: Compiler | Read running kernel build string
+  ansible.builtin.command: "cat /proc/version"
+  register: nvidia_kernel_build_string
+  changed_when: false
+  when:
+    - (nvidia_kernel_gcc_query.rc != 0)
+    - (nvidia_compiler_kernel == ansible_facts['kernel'])
+
+- name: Compiler | Resolve kernel GCC major
+  ansible.builtin.set_fact:
+    nvidia_kernel_gcc_major: "{{ nvidia_kernel_gcc_query.stdout | int
+                              if nvidia_kernel_gcc_query.rc == 0
+                              else (nvidia_kernel_build_string.stdout | default('')
+                                    | regex_findall('gcc[^,]*?([0-9]+)\\.[0-9]+\\.[0-9]+')
+                                    | first | default('0') | int) }}"
+
+- name: Compiler | Validate kernel GCC major
+  ansible.builtin.assert:
+    that:
+      - nvidia_kernel_gcc_major | int > 0
+    fail_msg: "Unable to determine the GCC major used to build kernel {{ nvidia_compiler_kernel }}."
+    quiet: true
+
+- name: Compiler | Check for kernel compiler
+  ansible.builtin.stat:
+    path: "/usr/bin/gcc-{{ nvidia_kernel_gcc_major }}"
+  register: nvidia_kernel_gcc
+
+- name: Compiler | Install kernel compiler
+  ansible.builtin.apt:
+    name: "gcc-{{ nvidia_kernel_gcc_major }}"
+    state: present
+  when: (not nvidia_kernel_gcc.stat.exists)

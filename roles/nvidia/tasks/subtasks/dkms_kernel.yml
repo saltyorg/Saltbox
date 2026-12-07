@@ -1,0 +1,70 @@
+#########################################################################
+# Title:         Saltbox: Nvidia | DKMS Kernel Tasks                    #
+# Author(s):     salty                                                  #
+# URL:           https://github.com/saltyorg/Saltbox                    #
+# --                                                                    #
+#########################################################################
+#                   GNU General Public License v3.0                     #
+#########################################################################
+---
+- name: "DKMS | Check Nvidia module for {{ nvidia_dkms_kernel }}"
+  ansible.builtin.command:
+    argv:
+      - dkms
+      - status
+      - -m
+      - nvidia
+      - -v
+      - "{{ nvidia_driver_resolution.resolved_version }}"
+      - -k
+      - "{{ nvidia_dkms_kernel }}"
+  register: nvidia_dkms_kernel_status
+  changed_when: false
+
+- name: "DKMS | Build Nvidia module for {{ nvidia_dkms_kernel }}"
+  when: "(': installed' not in nvidia_dkms_kernel_status.stdout)"
+  block:
+    - name: "DKMS | Check kernel headers for {{ nvidia_dkms_kernel }}"
+      ansible.builtin.stat:
+        path: "/lib/modules/{{ nvidia_dkms_kernel }}/build"
+      register: nvidia_dkms_kernel_headers
+
+    - name: "DKMS | Install kernel headers for {{ nvidia_dkms_kernel }}"
+      ansible.builtin.apt:
+        name: "linux-headers-{{ nvidia_dkms_kernel }}"
+        state: present
+      when: (not nvidia_dkms_kernel_headers.stat.exists)
+
+    - name: "DKMS | Resolve compiler for {{ nvidia_dkms_kernel }}"
+      ansible.builtin.include_tasks: "subtasks/compiler.yml"
+      vars:
+        nvidia_compiler_kernel: "{{ nvidia_dkms_kernel }}"
+
+    - name: "DKMS | Install Nvidia module for {{ nvidia_dkms_kernel }}"
+      ansible.builtin.command:
+        argv:
+          - dkms
+          - install
+          - "nvidia/{{ nvidia_driver_resolution.resolved_version }}"
+          - -k
+          - "{{ nvidia_dkms_kernel }}"
+      environment:
+        CC: "/usr/bin/gcc-{{ nvidia_kernel_gcc_major }}"
+      changed_when: true
+
+  rescue:
+    - name: "DKMS | Fail on missing Nvidia module for bootable kernel {{ nvidia_dkms_kernel }}"
+      ansible.builtin.fail:
+        msg:
+          - "Building the Nvidia {{ nvidia_driver_resolution.resolved_version }} DKMS module for kernel {{ nvidia_dkms_kernel }} failed."
+          - "That kernel is the running kernel or newer, so the next boot may load no Nvidia driver."
+          - "Build log: /var/lib/dkms/nvidia/{{ nvidia_driver_resolution.resolved_version }}/build/make.log"
+          - "{{ ansible_failed_result.msg | default('') }}"
+          - "{{ ansible_failed_result.stdout_lines | default([]) | last | default('') }}"
+      when: (nvidia_dkms_kernel in nvidia_dkms_required_kernels)
+
+    - name: "DKMS | Record missing Nvidia module for older kernel {{ nvidia_dkms_kernel }}"
+      ansible.builtin.set_fact:
+        nvidia_dkms_warnings: "{{ nvidia_dkms_warnings
+                                  + ['Kernel ' ~ nvidia_dkms_kernel ~ ' is older than the running kernel and has no Nvidia '
+                                     ~ nvidia_driver_resolution.resolved_version ~ ' module. Remove that kernel or build the module before booting it.'] }}"

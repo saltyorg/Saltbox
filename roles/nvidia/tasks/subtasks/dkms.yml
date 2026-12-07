@@ -1,0 +1,64 @@
+#########################################################################
+# Title:         Saltbox: Nvidia | DKMS Tasks                           #
+# Author(s):     salty                                                  #
+# URL:           https://github.com/saltyorg/Saltbox                    #
+# --                                                                    #
+#########################################################################
+#                   GNU General Public License v3.0                     #
+#########################################################################
+---
+# The runfile installer builds its DKMS module only for the running kernel,
+# and the kernel DKMS hook only builds for a kernel while it is installed. A
+# kernel installed before a driver replacement therefore boots without the
+# module unless it is built here. Kernels the next boot can select (the running
+# kernel and newer ones) must succeed; older kernels are built on a best-effort
+# basis.
+- name: DKMS | List installed kernels
+  ansible.builtin.command:
+    argv:
+      - linux-version
+      - list
+  register: nvidia_dkms_kernel_list
+  changed_when: false
+
+- name: DKMS | Sort installed kernels
+  ansible.builtin.command:
+    argv: "{{ ['linux-version', 'sort']
+              + (nvidia_dkms_kernel_list.stdout_lines
+                 | map('trim') | reject('equalto', '')
+                 | union([ansible_facts['kernel']]) | list) }}"
+  register: nvidia_dkms_kernel_sort
+  changed_when: false
+
+- name: DKMS | Define Nvidia DKMS kernel targets
+  ansible.builtin.set_fact:
+    nvidia_dkms_kernels: "{{ nvidia_dkms_kernel_sort.stdout_lines }}"
+    nvidia_dkms_required_kernels: "{{ nvidia_dkms_kernel_sort.stdout_lines[nvidia_dkms_kernel_sort.stdout_lines.index(ansible_facts['kernel']) :] }}"
+    nvidia_dkms_warnings: []
+
+- name: DKMS | Build Nvidia module for installed kernels
+  ansible.builtin.include_tasks: "subtasks/dkms_kernel.yml"
+  loop: "{{ nvidia_dkms_kernels }}"
+  loop_control:
+    loop_var: nvidia_dkms_kernel
+
+- name: DKMS | Verify Nvidia module for bootable kernels
+  ansible.builtin.command:
+    argv:
+      - dkms
+      - status
+      - -m
+      - nvidia
+      - -v
+      - "{{ nvidia_driver_resolution.resolved_version }}"
+      - -k
+      - "{{ item }}"
+  loop: "{{ nvidia_dkms_required_kernels }}"
+  register: nvidia_dkms_verify
+  changed_when: false
+  failed_when: "nvidia_dkms_verify.rc != 0 or ': installed' not in nvidia_dkms_verify.stdout"
+
+- name: DKMS | Report older kernels without the Nvidia module
+  ansible.builtin.debug:
+    msg: "{{ nvidia_dkms_warnings }}"
+  when: (nvidia_dkms_warnings | length > 0)

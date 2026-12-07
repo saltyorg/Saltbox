@@ -426,6 +426,12 @@
       when:
         - (nvidia_driver_resolution.mode == 'external' or (not nvidia_driver_change_required) or ('nvidia' in ansible_run_tags) or (not nvidia_installed_driver_healthy))
 
+    - name: Build Nvidia DKMS module for installed kernels
+      ansible.builtin.include_tasks: "subtasks/dkms.yml"
+      when:
+        - (nvidia_driver_resolution.mode == 'managed')
+        - ((not nvidia_driver_change_required) or ('nvidia' in ansible_run_tags) or (not nvidia_installed_driver_healthy))
+
     - name: Restore Keylase patch when disabled or unnecessary
       ansible.builtin.command:
         argv:
