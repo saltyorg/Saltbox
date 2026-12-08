@@ -1,0 +1,160 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/saltyorg/Saltbox/schema/saltbox_role.v1.schema.json",
+  "title": "Saltbox role metadata, schema 1",
+  "description": "Structure of roles/<role>/meta/saltbox_role.yml and roles_retired/<role>.yml with schema: 1. This file is frozen: a change is a new schema version in a new file. Rules a JSON Schema cannot state (quoting, path components, placeholder use per field, cross-file targets, the retired: location rule) are in saltbox_role.v1.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "instances"],
+  "properties": {
+    "schema": {
+      "description": "The metadata format version. Read before anything else.",
+      "const": 1
+    },
+    "instances": {
+      "description": "The instance model: exactly one of single or multi.",
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "maxProperties": 1,
+      "properties": {
+        "single": {
+          "description": "The default of <role>_name. The role has no instance loop.",
+          "$ref": "#/$defs/instance_name"
+        },
+        "multi": {
+          "description": "The default of <role>_instances. The role loops over them, setting <role>_name. An empty list means users must list their own.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/instance_name" }
+        }
+      }
+    },
+    "paths": {
+      "description": "The role's appdata folder. Absent: the role has no appdata folder.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "folder": {
+              "description": "Default of <role>_role_paths_folder. Default when omitted: \"{name}\".",
+              "$ref": "#/$defs/template"
+            },
+            "location": {
+              "description": "Default of <role>_role_paths_location. Default when omitted: \"{appdata}/{folder}\".",
+              "$ref": "#/$defs/template"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["shared_with"],
+          "properties": {
+            "shared_with": {
+              "description": "Another role whose folder and location this role uses as its own.",
+              "$ref": "#/$defs/role_name"
+            }
+          }
+        }
+      ]
+    },
+    "sidecars": {
+      "description": "Other roles this role includes as part of itself, keyed by this role's id for each.",
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/role_name" },
+      "minProperties": 1,
+      "additionalProperties": { "$ref": "#/$defs/sidecar" }
+    },
+    "renamed_from": {
+      "description": "Variables of this role that replaced older names, each with its exact old names.",
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/variable_name" },
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "array",
+        "minItems": 1,
+        "uniqueItems": true,
+        "items": {
+          "oneOf": [
+            { "$ref": "#/$defs/variable_name" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name"],
+              "properties": {
+                "name": { "$ref": "#/$defs/variable_name" },
+                "instance": {
+                  "description": "The old name is also the per-instance key of this instance, which still works for it alone.",
+                  "$ref": "#/$defs/instance_name"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "retired": {
+      "description": "The date the role was removed. Required in roles_retired/<role>.yml, allowed nowhere else.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$"
+    }
+  },
+  "$defs": {
+    "role_name": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "variable_name": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "instance_name": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+    },
+    "template": {
+      "description": "Literal text and the placeholders {appdata}, {name}, {folder}, {parent.name}, {parent.folder} and {parent.location}. No Jinja delimiters and no other braces.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?:[A-Za-z0-9_./-]|\\{(?:appdata|name|folder|parent\\.name|parent\\.folder|parent\\.location)\\})+$"
+    },
+    "sidecar": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "role": {
+          "description": "The role included. Default: the sidecar's id.",
+          "$ref": "#/$defs/role_name"
+        },
+        "name": {
+          "description": "Default of <role>_role_<id>_name. Default when omitted: \"{parent.name}-<id>\".",
+          "$ref": "#/$defs/template"
+        },
+        "folder": {
+          "description": "Default of <role>_role_<id>_paths_folder.",
+          "$ref": "#/$defs/template"
+        },
+        "location": {
+          "description": "Default of <role>_role_<id>_paths_location.",
+          "$ref": "#/$defs/template"
+        },
+        "shape": {
+          "description": "existing: a sidecar declared as it was before metadata, keeping its folder layout. New sidecars omit it and use the standard layout.",
+          "const": "existing"
+        },
+        "data": {
+          "description": "false: the sidecar has no appdata folder, so it has no paths keys.",
+          "const": false
+        }
+      },
+      "allOf": [
+        {
+          "if": { "required": ["data"] },
+          "then": { "not": { "anyOf": [ { "required": ["folder"] }, { "required": ["location"] } ] } }
+        }
+      ]
+    }
+  }
+}
