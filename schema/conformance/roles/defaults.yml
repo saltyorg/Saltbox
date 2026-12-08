@@ -47,6 +47,9 @@ expect:
   emby:
     instances:
       emby: "/opt/emby"
+  error_pages:
+    instances:
+      error-pages: "/opt/error-pages"
   gluetun:
     instances:
       gluetun: "/opt/gluetun"

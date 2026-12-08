@@ -3,3 +3,6 @@ namespace_sharing:
     - rclone
   dns:
     - cloudflare
+mount_appdata:
+  - source: "{{ server_appdata_path }}/scripts"
+    reason: "shared folder for user scripts, mounted by every role that runs them"
