@@ -63,10 +63,12 @@
 - name: Remove legacy Redis Docker container
   ansible.builtin.include_tasks: "{{ resources_tasks_path }}/docker/remove_docker_container.yml"
   vars:
-    container_name: "{{ item }}"
+    container_name: "{{ authelia_legacy_container }}"
   loop:
     - "authelia_redis"
     - "redis"
+  loop_control:
+    loop_var: authelia_legacy_container
 
 - name: Cleanup legacy Redis directory
   ansible.builtin.file:

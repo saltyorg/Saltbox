@@ -9,10 +9,10 @@
 ---
 - name: "Cleanup | Set 'rclone_service_name'"
   ansible.builtin.set_fact:
-    rclone_service_name: "{{ item.key | regex_replace('\\.service$', '') }}"
-    rclone_service_name_full: "{{ item.key }}"
-    rclone_refresh_service_name: "{{ (item.key | regex_replace('\\.service$', '')) + '_refresh.service' }}"
-    rclone_service_status: "{{ item.value }}"
+    rclone_service_name: "{{ rclone_managed_service.key | regex_replace('\\.service$', '') }}"
+    rclone_service_name_full: "{{ rclone_managed_service.key }}"
+    rclone_refresh_service_name: "{{ (rclone_managed_service.key | regex_replace('\\.service$', '')) + '_refresh.service' }}"
+    rclone_service_status: "{{ rclone_managed_service.value }}"
 
 - name: "Cleanup | Fail if 'rclone_service_name' is empty"
   ansible.builtin.fail:

@@ -10,8 +10,10 @@
 - name: Resources | Tasks | Instances | Get Info | Run Lidarr Tasks
   ansible.builtin.include_tasks: lidarr.yml
   vars:
-    lidarr_name: "{{ item }}"
+    lidarr_name: "{{ lidarr_instance }}"
   with_items: "{{ lidarr_instances }}"
+  loop_control:
+    loop_var: lidarr_instance
   when: ('lidarr' in get_info_list)
 
 - name: Resources | Tasks | Instances | Get Info | Run NZBGet Tasks
@@ -21,29 +23,37 @@
 - name: Resources | Tasks | Instances | Get Info | Run Overseerr Tasks
   ansible.builtin.include_tasks: overseerr.yml
   vars:
-    overseerr_name: "{{ item }}"
+    overseerr_name: "{{ overseerr_instance }}"
   with_items: "{{ overseerr_instances }}"
+  loop_control:
+    loop_var: overseerr_instance
   when: ('overseerr' in get_info_list)
 
 - name: Resources | Tasks | Instances | Get Info | Run Seerr Tasks
   ansible.builtin.include_tasks: seerr.yml
   vars:
-    seerr_name: "{{ item }}"
+    seerr_name: "{{ seerr_instance }}"
   with_items: "{{ seerr_instances }}"
+  loop_control:
+    loop_var: seerr_instance
   when: ('seerr' in get_info_list)
 
 - name: Resources | Tasks | Instances | Get Info | Run Plex Tasks
   ansible.builtin.include_tasks: plex.yml
   vars:
-    plex_name: "{{ item }}"
+    plex_name: "{{ plex_instance }}"
   with_items: "{{ plex_instances }}"
+  loop_control:
+    loop_var: plex_instance
   when: ('plex' in get_info_list)
 
 - name: Resources | Tasks | Instances | Get Info | Run Radarr Tasks
   ansible.builtin.include_tasks: radarr.yml
   vars:
-    radarr_name: "{{ item }}"
+    radarr_name: "{{ radarr_instance }}"
   with_items: "{{ radarr_instances }}"
+  loop_control:
+    loop_var: radarr_instance
   when: ('radarr' in get_info_list)
 
 - name: Resources | Tasks | Instances | Get Info | Run SABnzbd Tasks
@@ -53,6 +63,8 @@
 - name: Resources | Tasks | Instances | Get Info | Run Sonarr Tasks
   ansible.builtin.include_tasks: sonarr.yml
   vars:
-    sonarr_name: "{{ item }}"
+    sonarr_name: "{{ sonarr_instance }}"
   with_items: "{{ sonarr_instances }}"
+  loop_control:
+    loop_var: sonarr_instance
   when: ('sonarr' in get_info_list)

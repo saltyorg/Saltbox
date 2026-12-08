@@ -11,5 +11,7 @@
   ansible.builtin.include_tasks: "subtasks/variables.yml"
 
 - name: Sent Notification
-  ansible.builtin.include_tasks: "subtasks/{{ item }}.yml"
+  ansible.builtin.include_tasks: "subtasks/{{ notification_service }}.yml"
   loop: "{{ notification_services }}"
+  loop_control:
+    loop_var: notification_service

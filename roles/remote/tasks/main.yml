@@ -251,10 +251,12 @@
 - name: Cleanup Tasks
   ansible.builtin.include_tasks: "cleanup.yml"
   loop: "{{ saltbox_managed_rclone_services | dict2items }}"
+  loop_control:
+    loop_var: rclone_managed_service
   when:
     - (saltbox_managed_rclone_services is defined)
     - (saltbox_managed_rclone_services | length > 0)
-    - (not 'refresh' in item.key)
+    - (not 'refresh' in rclone_managed_service.key)
 
 - name: Create '/mnt/remote' directory
   ansible.builtin.file:
@@ -267,17 +269,23 @@
 - name: Remote Enabled Block
   when: use_remote
   block:
+    # Keeps item: the shipped rclone templates (dropbox.j2, google.j2, sftp.j2) and the
+    # defaults read item, and users' own absolute-path templates, often copied from those,
+    # are rendered in this loop.
     - name: Remote Tasks
       ansible.builtin.include_tasks: "remote.yml"
-      with_items: "{{ rclone.remotes }}"
+      with_items: "{{ rclone.remotes }}" # saltbox-lint ignore include-loop-var
       when:
         - rclone_remote_is_defined
         - (item.settings.template != "nfs")
         - (item.settings.mount | bool)
 
+    # Keeps item: the shipped rclone templates (dropbox.j2, google.j2, sftp.j2) and the
+    # defaults read item, and users' own absolute-path templates, often copied from those,
+    # are rendered in this loop.
     - name: Remote Tasks (NFS)
       ansible.builtin.include_tasks: "nfs.yml"
-      with_items: "{{ rclone.remotes }}"
+      with_items: "{{ rclone.remotes }}" # saltbox-lint ignore include-loop-var
       when:
         - rclone_remote_is_defined
         - (item.settings.template == "nfs")
