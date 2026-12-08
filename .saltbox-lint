@@ -6,3 +6,7 @@ namespace_sharing:
 mount_appdata:
   - source: "{{ server_appdata_path }}/scripts"
     reason: "shared folder for user scripts, mounted by every role that runs them"
+nonstandard_roles:
+  traefik_template: "name comes from the user's input when the role runs, so it has no role metadata"
+  traefik_file_template: "name comes from the user's input when the role runs, so it has no role metadata"
+  autoplow: "keeps its hard-coded /opt/autoplow database folder until the role's rewrite"
