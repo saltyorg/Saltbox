@@ -44,7 +44,7 @@ A role that renamed a variable lists the old names:
 ```yaml
 renamed_from:
   whisparr_role_paths_folder:
-    - "whisparr_paths_folder"
+    - {name: "whisparr_paths_folder"}
   whisparr_role_paths_location:
     - {name: "whisparr_paths_location", instance: "whisparr"}
 ```
@@ -66,7 +66,7 @@ renamed_from:
 | `sidecars.<id>.location` | Default of `<role>_role_<id>_paths_location` | standard layout: `"{parent.location}/<id>"` |
 | `sidecars.<id>.shape` | `existing`: declared as it was before metadata, keeping its folders | standard layout |
 | `sidecars.<id>.data` | `false`: the sidecar has no appdata folder and no paths keys | has data |
-| `renamed_from.<key>` | Exact old names of this role's variable `<key>` | none |
+| `renamed_from.<key>` | Exact old names of this role's variable `<key>`, each `{name: "<old>"}` or `{name: "<old>", instance: "<instance>"}` | none |
 | `retired` | Date the role was removed, `"YYYY-MM-DD"` | only in `roles_retired/` |
 
 A role without `paths` has no appdata folder. A sidecar with
@@ -94,10 +94,11 @@ for any it omits.
 - A sidecar's `role` names a role with metadata. Its `instances` decide which
   key the include passes: `<role>_instances` for `multi`, `<role>_name` for
   `single`.
-- A `renamed_from` key starts with `<role>_`. Old names are exact names, never
-  patterns, and no file may define or reference them. An old name with
-  `instance:` is also that instance's per-instance key: it still works, but only
-  for the instance of that name.
+- A `renamed_from` key starts with `<role>_` and is either a variable the
+  metadata owns or a variable defined in the role's `defaults/main.yml`. Old
+  names are exact names, never patterns, and no file may define or reference
+  them. An old name with `instance:` is also that instance's per-instance key:
+  it still works, but only for the instance of that name.
 - `retired:` appears only in `roles_retired/<role>.yml`, and is then required.
   A role can't be both in `roles/<role>/` and in `roles_retired/<role>.yml`.
 
@@ -115,9 +116,10 @@ template as Jinja; sb substitutes the same values itself.
 | `{parent.folder}` | not allowed | `{{ lookup('role_var', '_paths_folder', role='R') }}` |
 | `{parent.location}` | not allowed | `{{ lookup('role_var', '_paths_location', role='R') }}` |
 
-`shared_with: O` gives `R_role_paths_folder` the value `{{ O_role_paths_folder }}`
-and `R_role_paths_location` the value
-`{{ lookup('role_var', '_paths_location', role='O') }}`.
+`shared_with: O` gives `R_role_paths_folder` the value
+`{{ lookup('role_var', '_paths_folder', role='O') }}` and `R_role_paths_location`
+the value `{{ lookup('role_var', '_paths_location', role='O') }}`, so both follow
+`O`'s per-instance keys.
 
 ## Variables the metadata owns
 
@@ -141,6 +143,45 @@ precedence over the plugin. Per-instance keys such as
 
 A multi-instance role must leave `R_name` undefined outside its loop, because
 its tasks use `R_name | default(R_instances[0])`.
+
+## Resolution
+
+Roles read these variables through the `role_var` lookup, and sb resolves them
+the same way. `lookup('role_var', '<suffix>', role='R')` works out an instance
+`I` and checks variables in this order:
+
+1. `I<suffix>`, the per-instance key.
+2. If `I` contains `-`, the same name with every `-` replaced by `_`.
+3. `R_role<suffix>`, the role-level key. For the suffix `_name` itself it is
+   `R_name` instead.
+
+The first of these that is defined and not null wins, and its value is
+templated; a value that templates to null is skipped too. If none is left, the
+lookup's `default` is used, and without one the lookup fails.
+
+`I` is the lookup's `instance` argument when given. Otherwise it is the value
+of `R_name` when that is defined, as it is inside the instance loop and for a
+`single` role, and otherwise `R` itself. A role's instances are
+`R_instances` when it is defined, and otherwise the one instance `R_name`.
+
+The suffixes the metadata owns resolve like this, for instance `I` of role `R`:
+
+| Key | Checked in order |
+| --- | --- |
+| Location | `I_paths_location`, its `_` form, `R_role_paths_location` |
+| Folder | `I_paths_folder`, its `_` form, `R_role_paths_folder` |
+| Sidecar `<id>` name | `I_<id>_name`, its `_` form, `R_role_<id>_name` |
+| Sidecar `<id>` folder | `I_<id>_paths_folder`, its `_` form, `R_role_<id>_paths_folder` |
+| Sidecar `<id>` location | `I_<id>_paths_location`, its `_` form, `R_role_<id>_paths_location` |
+
+A location never consults `I_paths_folder`: the default location's `{folder}`
+is `R_role_paths_folder`, templated with `R_name` set to `I`. So a
+per-instance folder alone doesn't move an instance's location, and a
+per-instance location wins over any folder.
+
+Each variable takes its value from the highest-precedence source that defines
+it: `localhost.yml` (host variables), then `inventories/group_vars/all.yml`,
+then the plugin's metadata variables, then the role's defaults.
 
 ## The instance loop and sidecar includes
 

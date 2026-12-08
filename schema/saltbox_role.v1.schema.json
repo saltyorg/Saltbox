@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/saltyorg/Saltbox/schema/saltbox_role.v1.schema.json",
+  "$id": "https://raw.githubusercontent.com/saltyorg/Saltbox/master/schema/saltbox_role.v1.schema.json",
   "title": "Saltbox role metadata, schema 1",
   "description": "Structure of roles/<role>/meta/saltbox_role.yml and roles_retired/<role>.yml with schema: 1. This file is frozen: a change is a new schema version in a new file. Rules a JSON Schema cannot state (quoting, path components, placeholder use per field, cross-file targets, the retired: location rule) are in saltbox_role.v1.md.",
   "type": "object",
@@ -9,6 +9,7 @@
   "properties": {
     "schema": {
       "description": "The metadata format version. Read before anything else.",
+      "type": "integer",
       "const": 1
     },
     "instances": {
@@ -77,21 +78,19 @@
         "minItems": 1,
         "uniqueItems": true,
         "items": {
-          "oneOf": [
-            { "$ref": "#/$defs/variable_name" },
-            {
-              "type": "object",
-              "additionalProperties": false,
-              "required": ["name"],
-              "properties": {
-                "name": { "$ref": "#/$defs/variable_name" },
-                "instance": {
-                  "description": "The old name is also the per-instance key of this instance, which still works for it alone.",
-                  "$ref": "#/$defs/instance_name"
-                }
-              }
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name"],
+          "properties": {
+            "name": {
+              "description": "The exact old name.",
+              "$ref": "#/$defs/variable_name"
+            },
+            "instance": {
+              "description": "The old name is also the per-instance key of this instance, which still works for it alone.",
+              "$ref": "#/$defs/instance_name"
             }
-          ]
+          }
         }
       }
     },

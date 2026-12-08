@@ -70,7 +70,8 @@ DOCUMENTATION = """
       - Inventories outside the Saltbox repository's C(inventories) directory receive none of
         them.
       - A metadata file with a schema version this plugin doesn't read fails the run, naming the
-        file.
+        file. So does a file that breaks the format, including the rules of
+        C(schema/saltbox_role.v1.md) that span files, such as a sidecar role without metadata.
     author: salty
     requirements:
       - Enabled in configuration
@@ -107,6 +108,16 @@ _TEMPLATE = re.compile(
     r"|\{(?:appdata|name|folder|parent\.name|parent\.folder|parent\.location)\})+$"
 )
 _PLACEHOLDER = re.compile(r"\{([a-z.]+)\}")
+_ROOTS = ("{appdata}", "{parent.location}")
+
+# The placeholders each kind of template may use.
+_ROLE_FOLDER = frozenset({"name"})
+_ROLE_LOCATION = frozenset({"appdata", "name", "folder"})
+_SIDECAR_NAME = frozenset({"parent.name"})
+_SIDECAR_FOLDER = frozenset({"name", "parent.name", "parent.folder"})
+_SIDECAR_LOCATION = frozenset(
+    {"appdata", "name", "parent.name", "parent.folder", "parent.location"}
+)
 
 _IS_INVENTORY_DIR: dict[str, bool] = {}
 _LOADED: dict[tuple[bool, tuple[str, ...], tuple[str, ...]], dict[str, Any]] = {}
@@ -176,6 +187,10 @@ class _Metadata:
         self.role = role
         self.path = path
         self.data = data
+        self.single = False
+        self.own_paths = False
+        self.shared_with: str | None = None
+        self.sidecar_roles: dict[str, str] = {}
 
     def fail(self, problem: str) -> AnsibleParserError:
         return AnsibleParserError(
@@ -198,25 +213,65 @@ class _Metadata:
             raise self.fail(f"{where} must be an instance name.")
         return str(value)
 
-    def render(self, template: Any, where: str, translations: Mapping[str, str]) -> str:
-        """Write a template as Jinja, with each placeholder's fixed translation."""
+    def non_empty_mapping(self, data: Mapping[str, Any], key: str) -> Mapping[str, Any]:
+        value = self.mapping(data[key], key)
+        if not value:
+            raise self.fail(f"{key} must not be empty; leave it out instead.")
+        return value
+
+    def render(
+        self,
+        template: Any,
+        where: str,
+        translations: Mapping[str, str],
+        allowed: frozenset[str],
+        kind: str,
+    ) -> str:
+        """Check a template and write it as Jinja, with each placeholder's fixed translation.
+
+        kind is name (one component), folder (relative) or location (absolute: it starts with
+        {appdata} or {parent.location}).
+        """
         if not isinstance(template, str) or not _TEMPLATE.match(template):
             raise self.fail(f"{where} must be a path template.")
+        for placeholder in _PLACEHOLDER.findall(template):
+            if placeholder not in allowed:
+                raise self.fail(f"{where} can't use {{{placeholder}}}.")
+        parts = template.split("/")
+        if kind == "name":
+            if len(parts) != 1:
+                raise self.fail(f"{where} must not contain /.")
+        elif kind == "location":
+            if parts[0] not in _ROOTS:
+                raise self.fail(
+                    f"{where} must start with {{appdata}} or {{parent.location}}."
+                )
+            if parts[0] == "{appdata}" and len(parts) == 1:
+                raise self.fail(f"{where} must name a folder under {{appdata}}.")
+            parts = parts[1:]
+            if any(root in part for root in _ROOTS for part in parts):
+                raise self.fail(
+                    f"{where} can use {{appdata}} and {{parent.location}} only at its start."
+                )
+        elif template.startswith("/"):
+            raise self.fail(f"{where} must be relative.")
+        if any(part in ("", ".", "..") for part in parts):
+            raise self.fail(f"{where} must not have an empty, . or .. component.")
 
         def substitute(match: re.Match[str]) -> str:
-            try:
-                return translations[match.group(1)]
-            except KeyError:
-                raise self.fail(f"{where} can't use {{{match.group(1)}}}.") from None
+            return translations[match.group(1)]
 
-        rendered: str = trust_as_template(_PLACEHOLDER.sub(substitute, str(template)))
+        rendered: str = trust_as_template(_PLACEHOLDER.sub(substitute, template))
         return rendered
 
     def variables(self) -> dict[str, Any]:
         role = self.role
         data = self.mapping(self.data, "The file")
         version = data.get("schema")
-        if isinstance(version, bool) or version not in SUPPORTED_SCHEMAS:
+        # Ansible's loader returns int subclasses; bool is one too, and float isn't.
+        if not isinstance(version, int) or isinstance(version, bool):
+            raise self.fail("schema must be an integer, such as 1.")
+        if version not in SUPPORTED_SCHEMAS:
             supported = ", ".join(str(number) for number in SUPPORTED_SCHEMAS)
             raise AnsibleParserError(
                 message=f"Role metadata file {self.path!r} has schema {version!r}, which this "
@@ -235,6 +290,7 @@ class _Metadata:
         if len(instances) != 1:
             raise self.fail("instances must have exactly one of single and multi.")
         if "single" in instances:
+            self.single = True
             result[f"{role}_name"] = self.instance_name(
                 instances["single"], "instances.single"
             )
@@ -242,27 +298,56 @@ class _Metadata:
             names = instances["multi"]
             if not isinstance(names, list):
                 raise self.fail("instances.multi must be a list.")
+            if len(set(map(str, names))) != len(names):
+                raise self.fail("instances.multi must not repeat a name.")
             result[f"{role}_instances"] = [
                 self.instance_name(name, "instances.multi") for name in names
             ]
 
         name = f"{{{{ {role}_name }}}}"
         if "paths" in data:
-            result.update(self.paths(data["paths"] or {}, name))
+            result.update(self.paths(data["paths"], name))
 
-        sidecars = self.mapping(data.get("sidecars") or {}, "sidecars")
-        for sidecar_id, sidecar in sidecars.items():
-            if not isinstance(sidecar_id, str) or not _ROLE_NAME.match(sidecar_id):
-                raise self.fail(f"sidecar id {sidecar_id!r} must be a role name.")
-            result.update(self.sidecar(str(sidecar_id), sidecar or {}, name))
+        if "sidecars" in data:
+            sidecars = self.non_empty_mapping(data, "sidecars")
+            for sidecar_id, sidecar in sidecars.items():
+                if not isinstance(sidecar_id, str) or not _ROLE_NAME.match(sidecar_id):
+                    raise self.fail(f"sidecar id {sidecar_id!r} must be a role name.")
+                result.update(self.sidecar(str(sidecar_id), sidecar or {}, name))
 
-        renamed = self.mapping(data.get("renamed_from") or {}, "renamed_from")
-        for new_name in renamed:
-            if not isinstance(new_name, str) or not new_name.startswith(f"{role}_"):
+        if "renamed_from" in data:
+            self.renamed_from(self.non_empty_mapping(data, "renamed_from"))
+        return result
+
+    def renamed_from(self, renamed: Mapping[str, Any]) -> None:
+        role = self.role
+        for new_name, old_names in renamed.items():
+            if (
+                not isinstance(new_name, str)
+                or not _ROLE_NAME.match(new_name)
+                or not new_name.startswith(f"{role}_")
+            ):
                 raise self.fail(
                     f"renamed_from key {new_name!r} must be a variable of {role}."
                 )
-        return result
+            where = f"renamed_from.{new_name}"
+            if not isinstance(old_names, list) or not old_names:
+                raise self.fail(f"{where} must be a non-empty list.")
+            seen = set()
+            for old in old_names:
+                old = self.mapping(old, f"Each entry of {where}")
+                self.keys(old, f"An entry of {where}", {"name", "instance"})
+                old_name = old.get("name")
+                if not isinstance(old_name, str) or not _ROLE_NAME.match(old_name):
+                    raise self.fail(
+                        f"Each entry of {where} needs a variable name in name."
+                    )
+                if "instance" in old:
+                    self.instance_name(old["instance"], f"{where} instance")
+                entry = (old_name, old.get("instance"))
+                if entry in seen:
+                    raise self.fail(f"{where} lists {old_name} twice.")
+                seen.add(entry)
 
     def paths(self, paths: Any, name: str) -> dict[str, Any]:
         role = self.role
@@ -272,7 +357,8 @@ class _Metadata:
             owner = paths["shared_with"]
             if not isinstance(owner, str) or not _ROLE_NAME.match(owner):
                 raise self.fail("paths.shared_with must be a role name.")
-            folder = f"{{{{ {owner}_role_paths_folder }}}}"
+            self.shared_with = owner
+            folder = f"{{{{ lookup('role_var', '_paths_folder', role='{owner}') }}}}"
             location = (
                 f"{{{{ lookup('role_var', '_paths_location', role='{owner}') }}}}"
             )
@@ -281,13 +367,25 @@ class _Metadata:
                 f"{role}_role_paths_location": trust_as_template(location),
             }
         self.keys(paths, "paths", {"folder", "location"})
-        translations = {"appdata": "{{ server_appdata_path }}", "name": name}
+        self.own_paths = True
+        translations = {
+            "appdata": "{{ server_appdata_path }}",
+            "name": name,
+            "folder": f"{{{{ {role}_role_paths_folder }}}}",
+        }
         folder = self.render(
-            paths.get("folder", "{name}"), "paths.folder", translations
+            paths.get("folder", "{name}"),
+            "paths.folder",
+            translations,
+            _ROLE_FOLDER,
+            "folder",
         )
-        translations["folder"] = f"{{{{ {role}_role_paths_folder }}}}"
         location = self.render(
-            paths.get("location", "{appdata}/{folder}"), "paths.location", translations
+            paths.get("location", "{appdata}/{folder}"),
+            "paths.location",
+            translations,
+            _ROLE_LOCATION,
+            "location",
         )
         return {
             f"{role}_role_paths_folder": folder,
@@ -303,12 +401,16 @@ class _Metadata:
         self.keys(
             sidecar, where, {"role", "name", "folder", "location", "shape", "data"}
         )
+        child = sidecar.get("role", sidecar_id)
+        if not isinstance(child, str) or not _ROLE_NAME.match(child):
+            raise self.fail(f"{where}.role must be a role name.")
+        self.sidecar_roles[sidecar_id] = child
         shape = sidecar.get("shape")
         if shape not in (None, "existing"):
             raise self.fail(f"{where}.shape must be existing.")
-        has_data = sidecar.get("data", True)
-        if has_data is not True and has_data is not False:
-            raise self.fail(f"{where}.data must be false.")
+        if "data" in sidecar and sidecar["data"] is not False:
+            raise self.fail(f"{where}.data can only be false; leave it out otherwise.")
+        has_data = "data" not in sidecar
         prefix = f"{role}_role_{sidecar_id}"
         own = f"lookup('role_var', '_{sidecar_id}"
         result: dict[str, Any] = {
@@ -316,6 +418,8 @@ class _Metadata:
                 sidecar.get("name", f"{{parent.name}}-{sidecar_id}"),
                 f"{where}.name",
                 {"parent.name": parent_name},
+                _SIDECAR_NAME,
+                "name",
             )
         }
         if not has_data:
@@ -340,23 +444,46 @@ class _Metadata:
                 if location is not None
                 else f"{{parent.location}}/{sidecar_id}"
             )
+        allowed = _SIDECAR_LOCATION
         if folder is not None:
             result[f"{prefix}_paths_folder"] = self.render(
-                folder, f"{where}.folder", translations
+                folder, f"{where}.folder", translations, _SIDECAR_FOLDER, "folder"
             )
             translations["folder"] = f"{{{{ {own}_paths_folder', role='{role}') }}}}"
+            allowed = allowed | {"folder"}
         if location is not None:
             result[f"{prefix}_paths_location"] = self.render(
-                location, f"{where}.location", translations
+                location, f"{where}.location", translations, allowed, "location"
             )
         return result
 
 
+def _check_references(files: Mapping[str, _Metadata]) -> None:
+    """Check the rules that span files: sidecar roles and shared_with targets."""
+    for metadata in files.values():
+        for sidecar_id, child in metadata.sidecar_roles.items():
+            if child not in files:
+                raise metadata.fail(
+                    f"sidecars.{sidecar_id} includes role {child}, which has no metadata."
+                )
+        owner = metadata.shared_with
+        if owner is not None:
+            target = files.get(owner)
+            if target is None or not target.single or not target.own_paths:
+                raise metadata.fail(
+                    f"paths.shared_with names {owner}, which must be a single-instance "
+                    "role with its own folder and location."
+                )
+
+
 def _load_metadata(loader: DataLoader, roles_paths: tuple[str, ...]) -> dict[str, Any]:
     data: dict[str, Any] = {"saltbox_role_metadata_schemas": list(SUPPORTED_SCHEMAS)}
+    files: dict[str, _Metadata] = {}
     for role, found in _metadata_files(roles_paths):
         content = loader.load_from_file(found, cache="all", unsafe=True)
-        data.update(_Metadata(role, found, content).variables())
+        metadata = files[role] = _Metadata(role, found, content)
+        data.update(metadata.variables())
+    _check_references(files)
     return data
 
 

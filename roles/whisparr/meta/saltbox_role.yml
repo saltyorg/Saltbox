@@ -7,7 +7,7 @@ paths:
   location: "{appdata}/{folder}"
 renamed_from:
   whisparr_role_paths_folder:
-    - "whisparr_paths_folder"
+    - {name: "whisparr_paths_folder"}
   whisparr_role_paths_location:
     - {name: "whisparr_paths_location", instance: "whisparr"}
   whisparr_role_paths_config_location:
