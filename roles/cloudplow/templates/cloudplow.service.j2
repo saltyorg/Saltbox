@@ -18,9 +18,9 @@ Group={{ user.name }}
 Type=simple
 Environment=LC_ALL=C.UTF-8
 Environment=LANG=C.UTF-8
-WorkingDirectory={{ cloudplow_path }}/
+WorkingDirectory={{ lookup('role_var', '_paths_location', role='cloudplow') }}/
 ExecStart={{ cloudplow_python_path }} {{ cloudplow_script_path }} run --loglevel=INFO
-ExecStopPost=/bin/rm -rf {{ cloudplow_path }}/locks
+ExecStopPost=/bin/rm -rf {{ lookup('role_var', '_paths_location', role='cloudplow') }}/locks
 Restart=always
 RestartSec=10
 

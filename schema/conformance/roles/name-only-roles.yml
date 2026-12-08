@@ -1,0 +1,27 @@
+# Roles that had only <role>_name before metadata. cloudplow gained paths keys for the
+# folder it already used; the others have no appdata folder.
+---
+config: saltbox
+localhost: {}
+expect:
+  authentik_worker:
+    instances:
+      authentik-worker: ""
+  autoheal:
+    instances:
+      autoheal: ""
+  cadvisor:
+    instances:
+      cadvisor: ""
+  cloudplow:
+    instances:
+      cloudplow: "/opt/cloudplow"
+  ddns:
+    instances:
+      ddns: ""
+  docker_socket_proxy:
+    instances:
+      docker-socket-proxy: ""
+  transfer:
+    instances:
+      transfer: ""

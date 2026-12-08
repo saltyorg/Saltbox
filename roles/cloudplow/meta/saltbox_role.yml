@@ -1,0 +1,12 @@
+---
+schema: 1
+instances:
+  single: "cloudplow"
+paths:
+  folder: "{name}"
+  location: "{appdata}/{folder}"
+renamed_from:
+  cloudplow_role_paths_folder:
+    - {name: "cloudplow_folder"}
+  cloudplow_role_paths_location:
+    - {name: "cloudplow_path"}
