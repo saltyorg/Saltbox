@@ -7,12 +7,6 @@
 #########################################################################
 ---
 ################################
-# Basics
-################################
-
-grafana_name: grafana
-
-################################
 # Settings
 ################################
 
@@ -23,8 +17,6 @@ grafana_role_plugins: ""
 # Paths
 ################################
 
-grafana_role_paths_folder: "{{ grafana_name }}"
-grafana_role_paths_location: "{{ server_appdata_path }}/{{ grafana_role_paths_folder }}"
 grafana_role_paths_folders_list:
   - "{{ grafana_role_paths_location }}"
 

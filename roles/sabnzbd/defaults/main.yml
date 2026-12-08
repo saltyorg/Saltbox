@@ -8,12 +8,6 @@
 #########################################################################
 ---
 ################################
-# Basics
-################################
-
-sabnzbd_name: sabnzbd
-
-################################
 # Settings
 ################################
 
@@ -25,8 +19,6 @@ sabnzbd_role_inet_exposure: "{{ '4'
 # Paths
 ################################
 
-sabnzbd_role_paths_folder: "{{ sabnzbd_name }}"
-sabnzbd_role_paths_location: "{{ server_appdata_path }}/{{ sabnzbd_role_paths_folder }}"
 sabnzbd_role_paths_downloads_location: "{{ downloads_usenet_path }}/{{ sabnzbd_role_paths_folder }}"
 sabnzbd_role_paths_folders_list:
   - "{{ sabnzbd_role_paths_location }}"

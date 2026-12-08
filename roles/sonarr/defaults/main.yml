@@ -8,12 +8,6 @@
 ##########################################################################
 ---
 ################################
-# Basics
-################################
-
-sonarr_instances: ["sonarr"]
-
-################################
 # Settings
 ################################
 
@@ -99,8 +93,6 @@ sonarr_role_trusted_networks: "{{ (lookup('role_var', '_trusted_networks_default
 # Paths
 ################################
 
-sonarr_role_paths_folder: "{{ sonarr_name }}"
-sonarr_role_paths_location: "{{ server_appdata_path }}/{{ sonarr_role_paths_folder }}"
 sonarr_role_paths_folders_list:
   - "{{ sonarr_role_paths_location }}"
 sonarr_role_paths_config_location: "{{ sonarr_role_paths_location }}/config.xml"

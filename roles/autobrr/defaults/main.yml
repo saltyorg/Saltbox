@@ -8,17 +8,9 @@
 ##########################################################################
 ---
 ################################
-# Basics
-################################
-
-autobrr_name: autobrr
-
-################################
 # Paths
 ################################
 
-autobrr_role_paths_folder: "{{ autobrr_name }}"
-autobrr_role_paths_location: "{{ server_appdata_path }}/{{ autobrr_role_paths_folder }}"
 autobrr_role_paths_config_location: "{{ autobrr_role_paths_location }}/config.toml"
 autobrr_role_paths_folders_list:
   - "{{ autobrr_role_paths_location }}"

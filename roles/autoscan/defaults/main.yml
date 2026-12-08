@@ -8,17 +8,9 @@
 ##########################################################################
 ---
 ################################
-# Basics
-################################
-
-autoscan_instances: ["autoscan"]
-
-################################
 # Paths
 ################################
 
-autoscan_role_paths_folder: "{{ autoscan_name }}"
-autoscan_role_paths_location: "{{ server_appdata_path }}/{{ autoscan_role_paths_folder }}"
 autoscan_role_paths_folders_list:
   - "{{ autoscan_role_paths_location }}"
 autoscan_role_paths_config_location: "{{ autoscan_role_paths_location }}/config.yml"

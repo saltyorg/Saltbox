@@ -8,12 +8,6 @@
 ##########################################################################
 ---
 ################################
-# Basics
-################################
-
-authentik_name: authentik
-
-################################
 # Settings
 ################################
 
@@ -67,8 +61,6 @@ authentik_role_postgres_docker_healthcheck:
 # Paths
 ################################
 
-authentik_role_paths_folder: "{{ authentik_name }}"
-authentik_role_paths_location: "{{ server_appdata_path }}/{{ authentik_role_paths_folder }}"
 authentik_role_paths_folders_list:
   - "{{ authentik_role_paths_location }}"
   - "{{ authentik_role_paths_location }}/data"

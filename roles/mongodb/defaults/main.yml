@@ -8,17 +8,9 @@
 ##########################################################################
 ---
 ################################
-# Basics
-################################
-
-mongodb_instances: ["mongo"]
-
-################################
 # Paths
 ################################
 
-mongodb_role_paths_folder: "{{ mongodb_name }}"
-mongodb_role_paths_location: "{{ server_appdata_path }}/{{ mongodb_role_paths_folder }}"
 mongodb_role_paths_folders_list:
   - "{{ mongodb_role_paths_location }}"
   - "{{ mongodb_role_paths_location }}/config"

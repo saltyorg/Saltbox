@@ -8,12 +8,6 @@
 ##########################################################################
 ---
 ################################
-# Basics
-################################
-
-postgres_instances: ["postgres"]
-
-################################
 # Settings
 ################################
 
@@ -41,8 +35,6 @@ postgres_role_docker_env_user_lookup: "{{ postgres_role_docker_env_user_include
 # Paths
 ################################
 
-postgres_role_paths_folder: "{{ postgres_name }}"
-postgres_role_paths_location: "{{ server_appdata_path }}/{{ postgres_role_paths_folder }}"
 postgres_role_paths_folders_list:
   - "{{ postgres_role_paths_location }}"
 

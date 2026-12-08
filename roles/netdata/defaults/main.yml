@@ -8,12 +8,6 @@
 ##########################################################################
 ---
 ################################
-# Basics
-################################
-
-netdata_name: netdata
-
-################################
 # Settings
 ################################
 
@@ -34,8 +28,6 @@ netdata_role_docker_socket_proxy_envs:
 # Paths
 ################################
 
-netdata_role_paths_folder: "{{ netdata_name }}"
-netdata_role_paths_location: "{{ server_appdata_path }}/{{ netdata_role_paths_folder }}"
 netdata_role_paths_config_location: "{{ netdata_role_paths_location }}/config"
 netdata_role_paths_config_file_location: "{{ netdata_role_paths_location }}/config/netdata.conf"
 netdata_role_paths_folders_list:

@@ -8,12 +8,6 @@
 ##########################################################################
 ---
 ################################
-# Basics
-################################
-
-lidarr_instances: ["lidarr"]
-
-################################
 # Settings
 ################################
 
@@ -99,8 +93,6 @@ lidarr_role_trusted_networks: "{{ (lookup('role_var', '_trusted_networks_default
 # Paths
 ################################
 
-lidarr_role_paths_folder: "{{ lidarr_name }}"
-lidarr_role_paths_location: "{{ server_appdata_path }}/{{ lidarr_role_paths_folder }}"
 lidarr_role_paths_folders_list:
   - "{{ lidarr_role_paths_location }}"
 lidarr_role_paths_config_location: "{{ lidarr_role_paths_location }}/config.xml"

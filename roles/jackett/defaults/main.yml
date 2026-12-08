@@ -8,17 +8,9 @@
 ##########################################################################
 ---
 ################################
-# Basics
-################################
-
-jackett_name: jackett
-
-################################
 # Paths
 ################################
 
-jackett_role_paths_folder: "{{ jackett_name }}"
-jackett_role_paths_location: "{{ server_appdata_path }}/{{ jackett_role_paths_folder }}"
 jackett_role_paths_folders_list:
   - "{{ jackett_role_paths_location }}"
 

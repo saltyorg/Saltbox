@@ -8,17 +8,9 @@
 #########################################################################
 ---
 ################################
-# Basics
-################################
-
-deluge_instances: ["deluge"]
-
-################################
 # Paths
 ################################
 
-deluge_role_paths_folder: "{{ deluge_name }}"
-deluge_role_paths_location: "{{ server_appdata_path }}/{{ deluge_role_paths_folder }}"
 deluge_role_paths_conf: "{{ deluge_role_paths_location }}/core.conf"
 deluge_role_paths_downloads_location: "{{ downloads_torrents_path }}/{{ deluge_role_paths_folder }}"
 deluge_role_paths_folders_list:

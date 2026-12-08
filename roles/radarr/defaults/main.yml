@@ -8,12 +8,6 @@
 ##########################################################################
 ---
 ################################
-# Basics
-################################
-
-radarr_instances: ["radarr"]
-
-################################
 # Settings
 ################################
 
@@ -99,8 +93,6 @@ radarr_role_trusted_networks: "{{ (lookup('role_var', '_trusted_networks_default
 # Paths
 ################################
 
-radarr_role_paths_folder: "{{ radarr_name }}"
-radarr_role_paths_location: "{{ server_appdata_path }}/{{ radarr_role_paths_folder }}"
 radarr_role_paths_folders_list:
   - "{{ radarr_role_paths_location }}"
 radarr_role_paths_config_location: "{{ radarr_role_paths_location }}/config.xml"

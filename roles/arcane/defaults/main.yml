@@ -8,12 +8,6 @@
 ##########################################################################
 ---
 ################################
-# Basics
-################################
-
-arcane_name: arcane
-
-################################
 # Settings
 ################################
 
@@ -72,8 +66,6 @@ arcane_role_postgres_docker_healthcheck:
 # Paths
 ################################
 
-arcane_role_paths_folder: "{{ arcane_name }}"
-arcane_role_paths_location: "{{ server_appdata_path }}/{{ arcane_role_paths_folder }}"
 arcane_role_paths_projects_location: "{{ arcane_role_paths_location }}/projects"
 arcane_role_paths_folders_list:
   - "{{ arcane_role_paths_location }}"

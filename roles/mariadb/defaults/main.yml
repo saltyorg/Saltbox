@@ -8,12 +8,6 @@
 ##########################################################################
 ---
 ################################
-# Basics
-################################
-
-mariadb_instances: ["mariadb"]
-
-################################
 # Settings
 ################################
 
@@ -28,8 +22,6 @@ mariadb_role_ready_delay: 1
 # Paths
 ################################
 
-mariadb_role_paths_folder: "{{ mariadb_name }}"
-mariadb_role_paths_location: "{{ server_appdata_path }}/{{ mariadb_role_paths_folder }}"
 mariadb_role_paths_folders_list:
   - "{{ mariadb_role_paths_location }}"
 

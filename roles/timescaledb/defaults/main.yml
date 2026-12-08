@@ -8,12 +8,6 @@
 ##########################################################################
 ---
 ################################
-# Basics
-################################
-
-timescaledb_instances: ["timescaledb"]
-
-################################
 # Settings
 ################################
 
@@ -41,8 +35,6 @@ timescaledb_role_docker_env_user_lookup: "{{ timescaledb_role_docker_env_user_in
 # Paths
 ################################
 
-timescaledb_role_paths_folder: "{{ timescaledb_name }}"
-timescaledb_role_paths_location: "{{ server_appdata_path }}/{{ timescaledb_role_paths_folder }}"
 timescaledb_role_paths_folders_list:
   - "{{ timescaledb_role_paths_location }}"
 

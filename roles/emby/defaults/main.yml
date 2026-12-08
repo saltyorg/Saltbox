@@ -8,12 +8,6 @@
 ##########################################################################
 ---
 ################################
-# Basics
-################################
-
-emby_instances: ["emby"]
-
-################################
 # Settings
 ################################
 
@@ -30,8 +24,6 @@ emby_role_config_settings_database_cache_size_mb: "1024"
 # Paths
 ################################
 
-emby_role_paths_folder: "{{ emby_name }}"
-emby_role_paths_location: "{{ server_appdata_path }}/{{ emby_role_paths_folder }}"
 emby_role_paths_transcodes_location: "{{ transcodes_path }}/{{ emby_role_paths_folder }}"
 emby_role_paths_folders_list:
   - "{{ emby_role_paths_location }}"

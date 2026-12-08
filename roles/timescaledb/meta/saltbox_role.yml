@@ -1,0 +1,7 @@
+---
+schema: 1
+instances:
+  multi: ["timescaledb"]
+paths:
+  folder: "{name}"
+  location: "{appdata}/{folder}"

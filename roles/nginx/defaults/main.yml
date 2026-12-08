@@ -8,17 +8,9 @@
 ##########################################################################
 ---
 ################################
-# Basics
-################################
-
-nginx_instances: ["nginx"]
-
-################################
 # Paths
 ################################
 
-nginx_role_paths_folder: "{{ nginx_name }}"
-nginx_role_paths_location: "{{ server_appdata_path }}/{{ nginx_role_paths_folder }}"
 nginx_role_paths_folders_list:
   - "{{ nginx_role_paths_location }}"
 

@@ -8,12 +8,6 @@
 ##########################################################################
 ---
 ################################
-# Basics
-################################
-
-traefik_name: traefik
-
-################################
 # Config
 ################################
 
@@ -118,8 +112,6 @@ traefik_role_metrics_enabled: "{{ traefik.metrics | bool }}"
 # Paths
 ################################
 
-traefik_role_paths_folder: "{{ traefik_name }}"
-traefik_role_paths_location: "{{ server_appdata_path }}/{{ traefik_role_paths_folder }}"
 traefik_role_paths_acme_config_location: "{{ traefik_role_paths_location }}/acme.json"
 traefik_role_paths_folders_list:
   - "{{ traefik_role_paths_location }}"

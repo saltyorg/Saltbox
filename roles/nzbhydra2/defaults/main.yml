@@ -8,17 +8,9 @@
 #########################################################################
 ---
 ################################
-# Basics
-################################
-
-nzbhydra2_name: nzbhydra2
-
-################################
 # Paths
 ################################
 
-nzbhydra2_role_paths_folder: "{{ nzbhydra2_name }}"
-nzbhydra2_role_paths_location: "{{ server_appdata_path }}/{{ nzbhydra2_role_paths_folder }}"
 nzbhydra2_role_paths_downloads_location: "{{ downloads_usenet_path }}/{{ nzbhydra2_role_paths_folder }}"
 nzbhydra2_role_paths_folders_list:
   - "{{ nzbhydra2_role_paths_location }}"

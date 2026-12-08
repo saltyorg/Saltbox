@@ -8,12 +8,6 @@
 #########################################################################
 ---
 ################################
-# Basics
-################################
-
-jellyfin_instances: ["jellyfin"]
-
-################################
 # Settings
 ################################
 
@@ -37,8 +31,6 @@ jellyfin_role_network_settings_published_server_uri_by_subnet:
 # Paths
 ################################
 
-jellyfin_role_paths_folder: "{{ jellyfin_name }}"
-jellyfin_role_paths_location: "{{ server_appdata_path }}/{{ jellyfin_role_paths_folder }}"
 jellyfin_role_paths_transcodes_location: "{{ transcodes_path }}/{{ jellyfin_role_paths_folder }}"
 jellyfin_role_paths_folders_list:
   - "{{ jellyfin_role_paths_location }}"

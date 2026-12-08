@@ -8,12 +8,6 @@
 ##########################################################################
 ---
 ################################
-# Basics
-################################
-
-ddclient_name: ddclient
-
-################################
 # Settings
 ################################
 
@@ -50,8 +44,6 @@ ddclient_role_hostnames_custom: []
 # Paths
 ################################
 
-ddclient_role_paths_folder: "{{ ddclient_name }}"
-ddclient_role_paths_location: "{{ server_appdata_path }}/{{ ddclient_role_paths_folder }}"
 ddclient_role_paths_folders_list:
   - "{{ ddclient_role_paths_location }}"
 

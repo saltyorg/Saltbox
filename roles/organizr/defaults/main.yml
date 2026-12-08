@@ -8,12 +8,6 @@
 ##########################################################################
 ---
 ################################
-# Basics
-################################
-
-organizr_name: organizr
-
-################################
 # Settings
 ################################
 
@@ -23,8 +17,6 @@ organizr_branch: "v2-master"
 # Paths
 ################################
 
-organizr_role_paths_folder: "{{ organizr_name }}"
-organizr_role_paths_location: "{{ server_appdata_path }}/{{ organizr_role_paths_folder }}"
 organizr_role_paths_folders_list:
   - "{{ organizr_role_paths_location }}"
 

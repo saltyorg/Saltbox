@@ -8,12 +8,6 @@
 ##########################################################################
 ---
 ################################
-# Basics
-################################
-
-lldap_name: "lldap"
-
-################################
 # Settings
 ################################
 
@@ -39,8 +33,6 @@ lldap_role_smtp_reply_to: "Do not reply <noreply@localhost>"
 # Paths
 ################################
 
-lldap_role_paths_folder: "{{ lldap_name }}"
-lldap_role_paths_location: "{{ server_appdata_path }}/{{ lldap_role_paths_folder }}"
 lldap_role_paths_folders_list:
   - "{{ lldap_role_paths_location }}"
 

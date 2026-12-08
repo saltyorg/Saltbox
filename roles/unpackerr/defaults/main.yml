@@ -8,17 +8,9 @@
 ##########################################################################
 ---
 ################################
-# Basics
-################################
-
-unpackerr_name: unpackerr
-
-################################
 # Paths
 ################################
 
-unpackerr_role_paths_folder: "{{ unpackerr_name }}"
-unpackerr_role_paths_location: "{{ server_appdata_path }}/{{ unpackerr_role_paths_folder }}"
 unpackerr_role_paths_config_location: "{{ unpackerr_role_paths_location }}/unpackerr.conf"
 unpackerr_role_paths_folders_list:
   - "{{ unpackerr_role_paths_location }}"

@@ -8,12 +8,6 @@
 ##########################################################################
 ---
 ################################
-# Basics
-################################
-
-arcane_agent_name: arcane-agent
-
-################################
 # Settings
 ################################
 
@@ -34,8 +28,6 @@ arcane_agent_role_transport: websocket
 # Paths
 ################################
 
-arcane_agent_role_paths_folder: "{{ arcane_agent_name }}"
-arcane_agent_role_paths_location: "{{ server_appdata_path }}/{{ arcane_agent_role_paths_folder }}"
 arcane_agent_role_paths_data_location: "{{ arcane_agent_role_paths_location }}/data"
 arcane_agent_role_paths_projects_location: "{{ arcane_agent_role_paths_location }}/projects"
 arcane_agent_role_paths_folders_list:

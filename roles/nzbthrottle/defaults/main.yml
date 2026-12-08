@@ -8,17 +8,9 @@
 #########################################################################
 ---
 ################################
-# Basics
-################################
-
-nzbthrottle_name: nzbthrottle
-
-################################
 # Paths
 ################################
 
-nzbthrottle_role_paths_folder: "{{ nzbthrottle_name }}"
-nzbthrottle_role_paths_location: "{{ server_appdata_path }}/{{ nzbthrottle_role_paths_folder }}"
 nzbthrottle_role_paths_folders_list:
   - "{{ nzbthrottle_role_paths_location }}"
 nzbthrottle_role_paths_config_location: "{{ nzbthrottle_role_paths_location }}/config.json"

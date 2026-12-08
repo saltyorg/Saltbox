@@ -8,12 +8,6 @@
 ##########################################################################
 ---
 ################################
-# Basics
-################################
-
-prometheus_name: prometheus
-
-################################
 # Config
 ################################
 # https://prometheus.io/docs/prometheus/latest/storage/
@@ -25,8 +19,6 @@ prometheus_role_size: "0"
 # Paths
 ################################
 
-prometheus_role_paths_folder: "{{ prometheus_name }}"
-prometheus_role_paths_location: "{{ server_appdata_path }}/{{ prometheus_role_paths_folder }}"
 prometheus_role_paths_config_path: "{{ prometheus_role_paths_location }}/prometheus.yml"
 prometheus_role_paths_folders_list:
   - "{{ prometheus_role_paths_location }}"

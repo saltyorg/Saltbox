@@ -8,12 +8,6 @@
 ##########################################################################
 ---
 ################################
-# Basics
-################################
-
-petio_name: petio
-
-################################
 # Settings
 ################################
 
@@ -23,8 +17,6 @@ petio_role_mongodb_version: "4.4"
 # Paths
 ################################
 
-petio_role_paths_folder: "{{ petio_name }}"
-petio_role_paths_location: "{{ server_appdata_path }}/{{ petio_role_paths_folder }}"
 petio_role_paths_folders_list:
   - "{{ petio_role_paths_location }}"
 

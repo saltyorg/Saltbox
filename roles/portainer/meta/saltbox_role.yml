@@ -1,0 +1,7 @@
+---
+schema: 1
+instances:
+  single: "portainer"
+paths:
+  folder: "{name}"
+  location: "{appdata}/{folder}"

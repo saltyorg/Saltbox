@@ -8,17 +8,9 @@
 ##########################################################################
 ---
 ################################
-# Basics
-################################
-
-scrutiny_name: scrutiny
-
-################################
 # Paths
 ################################
 
-scrutiny_role_paths_folder: "{{ scrutiny_name }}"
-scrutiny_role_paths_location: "{{ server_appdata_path }}/{{ scrutiny_role_paths_folder }}"
 scrutiny_role_paths_folders_list:
   - "{{ scrutiny_role_paths_location }}"
   - "{{ scrutiny_role_paths_location }}/scrutiny"

@@ -8,12 +8,6 @@
 ##########################################################################
 ---
 ################################
-# Basics
-################################
-
-portainer_name: portainer
-
-################################
 # Settings
 ################################
 
@@ -23,8 +17,6 @@ portainer_role_business_edition: false
 # Paths
 ################################
 
-portainer_role_paths_folder: "{{ portainer_name }}"
-portainer_role_paths_location: "{{ server_appdata_path }}/{{ portainer_role_paths_folder }}"
 portainer_role_paths_folders_list:
   - "{{ portainer_role_paths_location }}"
 

@@ -8,12 +8,6 @@
 ##########################################################################
 ---
 ################################
-# Basics
-################################
-
-authelia_name: authelia
-
-################################
 # Settings
 ################################
 
@@ -74,7 +68,6 @@ authelia_role_access_control_rules:
 # Skip docs
 authelia_role_access_control_whitelist_rules_lookup: "{{ lookup('role_var', '_access_control_whitelist_rules_docker_lookup', role='authelia')
                                                          + lookup('role_var', '_access_control_whitelist_rules_host_lookup', role='authelia') }}"
-
 
 # Skip docs
 authelia_role_access_control_whitelist_rules_docker_lookup: "{{ lookup('role_var', '_access_control_whitelist_rules_docker', role='authelia')
@@ -259,8 +252,6 @@ authelia_role_response_headers:
 # Paths
 ################################
 
-authelia_role_paths_folder: "{{ authelia_name }}"
-authelia_role_paths_location: "{{ server_appdata_path }}/{{ authelia_role_paths_folder }}"
 authelia_role_paths_folders_list:
   - "{{ authelia_role_paths_location }}"
 

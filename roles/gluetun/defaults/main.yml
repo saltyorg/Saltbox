@@ -8,12 +8,6 @@
 ##########################################################################
 ---
 ################################
-# Basics
-################################
-
-gluetun_instances: ["gluetun"]
-
-################################
 # Settings
 ################################
 
@@ -304,8 +298,6 @@ gluetun_role_pprof_enabled: ""
 # Paths
 ################################
 
-gluetun_role_paths_folder: "{{ gluetun_name }}"
-gluetun_role_paths_location: "{{ server_appdata_path }}/{{ gluetun_role_paths_folder }}"
 gluetun_role_paths_folders_list:
   - "{{ gluetun_role_paths_location }}"
 

@@ -8,17 +8,9 @@
 #########################################################################
 ---
 ################################
-# Basics
-################################
-
-nzbget_name: nzbget
-
-################################
 # Paths
 ################################
 
-nzbget_role_paths_folder: "{{ nzbget_name }}"
-nzbget_role_paths_location: "{{ server_appdata_path }}/{{ nzbget_role_paths_folder }}"
 nzbget_role_paths_downloads_location: "{{ downloads_usenet_path }}/{{ nzbget_role_paths_folder }}"
 nzbget_role_paths_folders_list:
   - "{{ nzbget_role_paths_location }}"

@@ -8,12 +8,6 @@
 ##########################################################################
 ---
 ################################
-# Basics
-################################
-
-plex_instances: ["plex"]
-
-################################
 # Settings
 ################################
 
@@ -47,8 +41,6 @@ plex_role_network_modes: []
 # Paths
 ################################
 
-plex_role_paths_folder: "{{ plex_name }}"
-plex_role_paths_location: "{{ server_appdata_path }}/{{ plex_role_paths_folder }}"
 plex_role_paths_transcodes_location: "{{ transcodes_path }}/{{ plex_role_paths_folder }}"
 plex_role_paths_folders_list:
   - "{{ plex_role_paths_location }}"

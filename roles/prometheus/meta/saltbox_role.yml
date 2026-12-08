@@ -1,0 +1,7 @@
+---
+schema: 1
+instances:
+  single: "prometheus"
+paths:
+  folder: "{name}"
+  location: "{appdata}/{folder}"

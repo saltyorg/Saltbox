@@ -8,17 +8,9 @@
 ##########################################################################
 ---
 ################################
-# Basics
-################################
-
-tautulli_instances: ["tautulli"]
-
-################################
 # Paths
 ################################
 
-tautulli_role_paths_folder: "{{ tautulli_name }}"
-tautulli_role_paths_location: "{{ server_appdata_path }}/{{ tautulli_role_paths_folder }}"
 tautulli_role_paths_config_location: "{{ tautulli_role_paths_location }}/config.ini"
 tautulli_role_paths_scripts_location: "{{ server_appdata_path }}/scripts/tautulli"
 tautulli_role_paths_folders_list:
