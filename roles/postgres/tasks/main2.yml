@@ -202,7 +202,7 @@
             postgres_role_docker_container: "{{ postgres_name + '_new' }}"
             postgres_role_docker_networks_alias: "{{ postgres_name + '_new' }}"
             postgres_role_docker_labels_use_common: false
-            postgres_role_paths_location: "{{ postgres_migration_source_path }}_new"
+            postgres_role_paths_location: "{{ postgres_migration_source_path }}_new" # saltbox-lint ignore role-paths-not-in-tasks
             postgres_role_docker_env_db: "postgres"
             postgres_role_docker_healthcheck:
               test:
