@@ -1,0 +1,8 @@
+# error_pages keeps its folder when its name changes, as it did before metadata.
+---
+localhost:
+  error_pages_name: "errors"
+expect:
+  error_pages:
+    instances:
+      errors: "/opt/error-pages"

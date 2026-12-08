@@ -3,5 +3,5 @@ schema: 1
 instances:
   single: "error-pages"
 paths:
-  folder: "{name}"
+  folder: "error-pages"
   location: "{appdata}/{folder}"
