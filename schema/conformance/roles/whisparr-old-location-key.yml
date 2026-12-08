@@ -1,0 +1,14 @@
+# whisparr_paths_location, renamed to whisparr_role_paths_location, still works as the
+# per-instance key of the instance named whisparr, and moves only that instance. Before the
+# rename it moved every instance; sb's validate-config reports it.
+---
+localhost:
+  whisparr_instances:
+  - "whisparr"
+  - "whisparr2"
+  whisparr_paths_location: "/data/whisparr"
+expect:
+  whisparr:
+    instances:
+      whisparr: "/data/whisparr"
+      whisparr2: "/opt/whisparr2"

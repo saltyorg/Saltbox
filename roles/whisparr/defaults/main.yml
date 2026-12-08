@@ -8,12 +8,6 @@
 ##########################################################################
 ---
 ################################
-# Basics
-################################
-
-whisparr_instances: ["whisparr"]
-
-################################
 # Settings
 ################################
 
@@ -99,13 +93,9 @@ whisparr_role_trusted_networks: "{{ (lookup('role_var', '_trusted_networks_defau
 # Paths
 ################################
 
-whisparr_role_paths_folder: "{{ whisparr_paths_folder | default(whisparr_name) }}"
-whisparr_role_paths_location: "{{ whisparr_paths_location
-                                  | default(server_appdata_path + '/' + whisparr_role_paths_folder) }}"
-whisparr_role_paths_config_location: "{{ whisparr_paths_config_location
-                                         | default(whisparr_role_paths_location + '/config.xml') }}"
-whisparr_role_paths_folders_list: "{{ whisparr_paths_folders_list
-                                      | default([whisparr_role_paths_location]) }}"
+whisparr_role_paths_folders_list:
+  - "{{ whisparr_role_paths_location }}"
+whisparr_role_paths_config_location: "{{ whisparr_role_paths_location }}/config.xml"
 
 ################################
 # Web

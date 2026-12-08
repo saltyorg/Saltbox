@@ -1,0 +1,12 @@
+# whisparr's role-level keys after the rename, with two instances.
+---
+localhost:
+  whisparr_instances:
+  - "whisparr"
+  - "whisparr2"
+  whisparr_role_paths_folder: "adult/{{ whisparr_name }}"
+expect:
+  whisparr:
+    instances:
+      whisparr: "/opt/adult/whisparr"
+      whisparr2: "/opt/adult/whisparr2"
