@@ -31,7 +31,6 @@ arcane_role_trusted_proxies: "172.19.0.0/16,fd00:dead:beef::/48"
 arcane_role_postgres_enabled: false
 # Deploy a Postgres container. Requires arcane_role_postgres_enabled.
 arcane_role_postgres_deploy: true
-arcane_role_postgres_name: "{{ arcane_name }}-postgres"
 # Empty values use the postgres role defaults.
 arcane_role_postgres_user: ""
 arcane_role_postgres_password: ""

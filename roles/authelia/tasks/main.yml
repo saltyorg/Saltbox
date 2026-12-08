@@ -77,7 +77,7 @@
   ansible.builtin.include_role:
     name: redis
   vars:
-    redis_instances: ["authelia-redis"]
+    redis_instances: ["{{ lookup('role_var', '_redis_name', role='authelia') }}"]
 
 - name: Add DNS record
   ansible.builtin.include_tasks: "{{ resources_tasks_path }}/dns/tasker.yml"
