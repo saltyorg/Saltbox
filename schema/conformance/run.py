@@ -1,0 +1,316 @@
+#!/usr/bin/env python3
+"""Run the role metadata conformance corpus.
+
+Each case in roles/ is an invented localhost.yml and the instances and appdata
+locations it must give. This runner resolves every case through Ansible, with
+the saltbox_role_defaults plugin and the role_var lookup of the Saltbox tree
+under test, and compares the results with the expected values.
+
+sb's half of the corpus (sb announcements resolve --json, spec D18) doesn't
+exist yet: see run_sb() below.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+
+# Runs ansible-playbook with a fixed argument list and no shell.
+import subprocess  # nosec B404
+import sys
+import tempfile
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+HERE = Path(__file__).resolve().parent
+DEFAULT_SALTBOX = HERE.parent.parent
+PLUGIN = Path("vars_plugins") / "saltbox_role_defaults.py"
+
+
+def load_yaml(path: Path) -> Any:
+    with path.open(encoding="utf-8") as handle:
+        return yaml.safe_load(handle)
+
+
+def walk_tasks(tasks: Any) -> list[dict[str, Any]]:
+    """Return every task in a task list, blocks included."""
+    found: list[dict[str, Any]] = []
+    if not isinstance(tasks, list):
+        return found
+    for task in tasks:
+        if not isinstance(task, dict):
+            continue
+        found.append(task)
+        for key in ("block", "rescue", "always"):
+            found.extend(walk_tasks(task.get(key)))
+    return found
+
+
+def include_vars(roles_paths: list[Path], parent: str, child: str) -> dict[str, Any]:
+    """Return the vars of the one include_role task in parent's tasks that includes child."""
+    for roles_path in roles_paths:
+        tasks_dir = roles_path / parent / "tasks"
+        if not tasks_dir.is_dir():
+            continue
+        matches = []
+        for path in sorted(tasks_dir.rglob("*.yml")):
+            for task in walk_tasks(load_yaml(path)):
+                include = task.get("ansible.builtin.include_role") or task.get(
+                    "include_role"
+                )
+                if isinstance(include, dict) and include.get("name") == child:
+                    matches.append(task.get("vars") or {})
+        if len(matches) != 1:
+            raise SystemExit(
+                f"role {parent} includes role {child} {len(matches)} times, not once"
+            )
+        return dict(matches[0])
+    raise SystemExit(
+        f"role {parent} has no tasks in {', '.join(map(str, roles_paths))}"
+    )
+
+
+def jinja(expression: str) -> str:
+    return "{{ " + expression + " }}"
+
+
+def locations(role: str) -> str:
+    """Jinja giving {instance: appdata location} for the instances of a role."""
+    multi = f"lookup('vars', '{role}_instances', default='-') != '-'"
+    names = (
+        f"lookup('vars', '{role}_instances') if {multi} "
+        f"else [lookup('vars', '{role}_name')]"
+    )
+    return (
+        "{% set ns = namespace(items=[]) %}"
+        f"{{% for i in ({names}) %}}"
+        "{% set ns.items = ns.items + [[i, lookup('role_var', '_paths_location', "
+        f"role='{role}', instance=i, default='')]] %}}"
+        "{% endfor %}{{ dict(ns.items) }}"
+    )
+
+
+def build_playbook(
+    expect: dict[str, Any], roles_paths: list[Path], output: Path
+) -> list[dict[str, Any]]:
+    """Return a play that resolves every role and sidecar in expect into output."""
+    tasks: list[dict[str, Any]] = [
+        {"name": "Start the results", "ansible.builtin.set_fact": {"corpus": {}}}
+    ]
+    for role, expected in sorted(expect.items()):
+        tasks.append(
+            {
+                "name": f"Resolve {role}",
+                "vars": {"resolved": locations(role)},
+                "ansible.builtin.set_fact": {
+                    "corpus": jinja(
+                        f"corpus | combine({{'{role}': {{'instances': resolved}}}})"
+                    )
+                },
+            }
+        )
+        # A sidecar is resolved as the include does it: with the include's vars and the
+        # parent's instance set, for each instance of the parent.
+        for child in sorted((expected or {}).get("sidecars") or {}):
+            passed = include_vars(roles_paths, role, child)
+            tasks.append(
+                {
+                    "name": f"Resolve {role}'s {child}",
+                    "loop": jinja(f"corpus['{role}'].instances | list"),
+                    "vars": {
+                        **passed,
+                        f"{role}_name": "{{ item }}",
+                        "role_name": role,
+                        "traefik_role_var": "{{ item }}",
+                        "resolved": locations(child),
+                    },
+                    "ansible.builtin.set_fact": {
+                        "corpus": jinja(
+                            f"corpus | combine({{'{role}': {{'sidecars': {{'{child}': resolved}}}}}}"
+                            ", recursive=true)"
+                        )
+                    },
+                }
+            )
+    tasks.append(
+        {
+            "name": "Write the results",
+            "ansible.builtin.copy": {
+                "content": "{{ corpus | to_nice_json }}",
+                "dest": str(output),
+                "mode": "0600",
+            },
+        }
+    )
+    play = {
+        "name": "Resolve",
+        "hosts": "localhost",
+        "gather_facts": False,
+        "tasks": tasks,
+    }
+    return [play]
+
+
+def prepare(
+    work: Path, saltbox: Path, extra_roles: list[Path], localhost: Any
+) -> dict[str, str]:
+    """Build an inventory for one case and return the environment for ansible-playbook.
+
+    The plugin only serves the inventories directory next to it, so the case gets a copy of
+    the plugin under test beside an inventory of its own, with Saltbox's group_vars.
+    """
+    inventories = work / "inventories"
+    (inventories / "host_vars").mkdir(parents=True)
+    (inventories / "local").write_text("[local]\nlocalhost ansible_connection=local\n")
+    (inventories / "group_vars").symlink_to(saltbox / "inventories" / "group_vars")
+    with (inventories / "host_vars" / "localhost.yml").open(
+        "w", encoding="utf-8"
+    ) as handle:
+        yaml.safe_dump(localhost or {}, handle, default_flow_style=False)
+    (work / "vars_plugins").mkdir()
+    shutil.copy(saltbox / PLUGIN, work / PLUGIN)
+
+    roles_paths = [*extra_roles, saltbox / "roles", saltbox / "resources" / "roles"]
+    config = work / "ansible.cfg"
+    config.write_text(
+        "[defaults]\n"
+        f"inventory = {inventories / 'local'}\n"
+        f"roles_path = {':'.join(map(str, roles_paths))}\n"
+        f"lookup_plugins = {saltbox / 'lookup_plugins'}\n"
+        f"filter_plugins = {saltbox / 'filter_plugins'}\n"
+        f"vars_plugins = {work / 'vars_plugins'}\n"
+        "vars_plugins_enabled = saltbox_role_defaults,host_group_vars\n"
+        "display_ok_hosts = false\n"
+        "display_skipped_hosts = false\n"
+        "retry_files_enabled = false\n"
+        f"local_tmp = {work / 'tmp'}\n"
+        "\n[saltbox_role_defaults]\n"
+        # Every role's defaults are loaded, so roles outside the play resolve as they would
+        # inside it; metadata still takes precedence over them.
+        "load_defaults = true\n"
+        f"roles_paths = {','.join(map(str, [saltbox / 'roles', *extra_roles]))}\n"
+        f"metadata_roles_paths = {','.join(map(str, roles_paths))}\n"
+    )
+    env = {
+        key: value
+        for key, value in os.environ.items()
+        if not key.startswith("ANSIBLE_")
+    }
+    env.update({"ANSIBLE_CONFIG": str(config), "ANSIBLE_NOCOLOR": "1"})
+    return env
+
+
+def run_ansible(
+    ansible_playbook: str, saltbox: Path, extra_roles: list[Path], case: dict[str, Any]
+) -> dict[str, Any]:
+    with tempfile.TemporaryDirectory(prefix="role-corpus-") as temp:
+        work = Path(temp)
+        env = prepare(work, saltbox, extra_roles, case.get("localhost"))
+        output = work / "result.json"
+        roles_paths = [*extra_roles, saltbox / "roles"]
+        playbook = work / "resolve.yml"
+        with playbook.open("w", encoding="utf-8") as handle:
+            yaml.safe_dump(build_playbook(case["expect"], roles_paths, output), handle)
+        completed = subprocess.run(  # nosec B603
+            [ansible_playbook, str(playbook)],
+            env=env,
+            cwd=work,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if completed.returncode != 0:
+            raise RuntimeError(completed.stdout + completed.stderr)
+        result: dict[str, Any] = json.loads(output.read_text(encoding="utf-8"))
+        return result
+
+
+def run_sb(case: dict[str, Any]) -> dict[str, Any]:
+    """Resolve a case through sb.
+
+    STUB: sb's half of the corpus needs `sb announcements resolve <role>... --json` (sb spec
+    D18), which doesn't exist yet. Once it does, run it with the case's localhost.yml and
+    compare its roles' instances and locations with case["expect"] as run_ansible's are.
+    Sidecars stay Ansible-only, because sb's role: conditions don't count them.
+    """
+    raise NotImplementedError("sb announcements resolve --json doesn't exist yet")
+
+
+def differences(expected: dict[str, Any], actual: dict[str, Any]) -> list[str]:
+    problems = []
+    for role, wanted in sorted(expected.items()):
+        got = actual.get(role, {})
+        if wanted["instances"] != got.get("instances"):
+            problems.append(
+                f"{role}: expected {wanted['instances']}, got {got.get('instances')}"
+            )
+        for child, sidecar in sorted((wanted.get("sidecars") or {}).items()):
+            got_sidecar = (got.get("sidecars") or {}).get(child)
+            if sidecar != got_sidecar:
+                problems.append(
+                    f"{role}'s {child}: expected {sidecar}, got {got_sidecar}"
+                )
+    return problems
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("cases", nargs="*", type=Path, help="case files (default: all)")
+    parser.add_argument(
+        "--saltbox", type=Path, default=DEFAULT_SALTBOX, help="Saltbox tree"
+    )
+    parser.add_argument(
+        "--roles",
+        type=Path,
+        action="append",
+        default=[],
+        help="roles directory before Saltbox's",
+    )
+    parser.add_argument("--ansible-playbook", default="ansible-playbook")
+    parser.add_argument(
+        "--json", action="store_true", help="print the resolved results"
+    )
+    parser.add_argument(
+        "--sb", action="store_true", help="also resolve through sb (stub)"
+    )
+    args = parser.parse_args()
+
+    saltbox = args.saltbox.resolve()
+    extra = [path.resolve() for path in args.roles]
+    cases = args.cases or sorted((HERE / "roles").glob("*.yml"))
+    failed = 0
+    results = {}
+    for path in cases:
+        case = load_yaml(path)
+        try:
+            actual = run_ansible(args.ansible_playbook, saltbox, extra, case)
+        except RuntimeError as error:
+            print(f"FAIL {path.name}: ansible-playbook failed\n{error}")
+            failed += 1
+            continue
+        results[path.stem] = actual
+        problems = differences(case["expect"], actual)
+        if args.sb:
+            try:
+                problems += differences(case["expect"], run_sb(case))
+            except NotImplementedError as error:
+                print(f"SKIP {path.name} (sb): {error}")
+        if problems:
+            failed += 1
+            print(f"FAIL {path.name}")
+            for problem in problems:
+                print(f"  {problem}")
+        else:
+            print(f"ok   {path.name}")
+    if args.json:
+        print(json.dumps(results, indent=2, sort_keys=True))
+    print(f"{len(cases) - failed} of {len(cases)} cases passed")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

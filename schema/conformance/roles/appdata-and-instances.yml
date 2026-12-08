@@ -1,0 +1,63 @@
+# A moved appdata folder, renamed single instances and extra instances of multi-instance roles.
+---
+localhost:
+  server_appdata_path: "/srv/appdata"
+  sabnzbd_name: "sab"
+  arcane_name: "arcane-main"
+  sonarr_instances:
+  - "sonarr"
+  - "sonarr-4k"
+  plex_instances:
+  - "plex"
+  - "plex-kids"
+  postgres_instances:
+  - "postgres"
+  - "postgres-extra"
+  radarr_instances:
+  - "radarr4k"
+expect:
+  arcane:
+    instances:
+      arcane-main: "/srv/appdata/arcane-main"
+    sidecars:
+      postgres:
+        arcane-main-postgres: "/srv/appdata/arcane-main/postgres"
+  authelia:
+    instances:
+      authelia: "/srv/appdata/authelia"
+    sidecars:
+      redis:
+        authelia-redis: "/srv/appdata/authelia-redis"
+  authentik:
+    instances:
+      authentik: "/srv/appdata/authentik"
+    sidecars:
+      postgres:
+        authentik-postgres: "/srv/appdata/authentik/postgres"
+  lldap:
+    instances:
+      lldap: "/srv/appdata/lldap"
+  petio:
+    instances:
+      petio: "/srv/appdata/petio"
+    sidecars:
+      mongodb:
+        petio-mongo: "/srv/appdata/petio/mongodb"
+  plex:
+    instances:
+      plex: "/srv/appdata/plex"
+      plex-kids: "/srv/appdata/plex-kids"
+  postgres:
+    instances:
+      postgres: "/srv/appdata/postgres"
+      postgres-extra: "/srv/appdata/postgres-extra"
+  radarr:
+    instances:
+      radarr4k: "/srv/appdata/radarr4k"
+  sabnzbd:
+    instances:
+      sab: "/srv/appdata/sab"
+  sonarr:
+    instances:
+      sonarr: "/srv/appdata/sonarr"
+      sonarr-4k: "/srv/appdata/sonarr-4k"

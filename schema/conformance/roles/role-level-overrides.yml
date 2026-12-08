@@ -1,0 +1,59 @@
+# Role-level folder and location keys, including Jinja in a user's value.
+---
+localhost:
+  server_root_path: "/mnt/local"
+  sonarr_instances:
+  - "sonarr"
+  - "sonarr4k"
+  sonarr_role_paths_folder: "arr/{{ sonarr_name }}"
+  arcane_role_paths_folder: "apps/arcane"
+  authentik_role_paths_location: "/data/authentik"
+  postgres_role_paths_folder: "pg"
+  redis_role_paths_location: "/data/redis"
+  grafana_role_paths_location: "/data/grafana"
+  mongodb_role_paths_folder: "mongodb-data"
+  nzbget_role_paths_folder: "usenet/nzbget"
+expect:
+  arcane:
+    instances:
+      arcane: "/mnt/local/opt/apps/arcane"
+    sidecars:
+      postgres:
+        arcane-postgres: "/mnt/local/opt/apps/arcane/postgres"
+  authelia:
+    instances:
+      authelia: "/mnt/local/opt/authelia"
+    sidecars:
+      redis:
+        authelia-redis: "/data/redis"
+  authentik:
+    instances:
+      authentik: "/data/authentik"
+    sidecars:
+      postgres:
+        authentik-postgres: "/mnt/local/opt/authentik/postgres"
+  grafana:
+    instances:
+      grafana: "/data/grafana"
+  mongodb:
+    instances:
+      mongo: "/mnt/local/opt/mongodb-data"
+  nzbget:
+    instances:
+      nzbget: "/mnt/local/opt/usenet/nzbget"
+  petio:
+    instances:
+      petio: "/mnt/local/opt/petio"
+    sidecars:
+      mongodb:
+        petio-mongo: "/mnt/local/opt/petio/mongodb"
+  postgres:
+    instances:
+      postgres: "/mnt/local/opt/pg"
+  redis:
+    instances:
+      redis: "/data/redis"
+  sonarr:
+    instances:
+      sonarr: "/mnt/local/opt/arr/sonarr"
+      sonarr4k: "/mnt/local/opt/arr/sonarr4k"

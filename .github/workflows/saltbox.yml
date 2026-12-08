@@ -101,6 +101,28 @@ jobs:
         with:
           version: v0.2.7
 
+  role-metadata-conformance:
+    if: github.event_name == 'pull_request' || !(github.event_name == 'push' && github.actor == 'renovate[bot]')
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-saltbox-uv
+
+      - name: Install packages
+        run: |
+          uv python install --managed-python --no-bin "$(< .python-version)"
+          uv venv --python "$(< .python-version)" --managed-python --no-project .venv
+          uv pip sync --python .venv/bin/python --require-hashes requirements/requirements-saltbox.txt
+
+      - name: Resolve the corpus with Ansible
+        run: .venv/bin/python schema/conformance/run.py --ansible-playbook .venv/bin/ansible-playbook
+
+      # sb's half of the corpus waits for `sb announcements resolve --json` (sb spec D18).
+      # Once it exists, install sb as the install job does and run the runner with --sb.
+
   install:
     name: '${{ matrix.roles }}'
     runs-on: ubuntu-26.04
