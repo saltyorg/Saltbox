@@ -1,0 +1,156 @@
+# The defaults case run with the plugin settings of Saltbox's ansible.cfg: metadata only
+# (load_defaults = false), with saltbox_config loaded, as a Saltbox run resolves it.
+---
+config: saltbox
+localhost: {}
+expect:
+  arcane:
+    instances:
+      arcane: "/opt/arcane"
+    sidecars:
+      postgres:
+        arcane-postgres: "/opt/arcane/postgres"
+  arcane_agent:
+    instances:
+      arcane-agent: "/opt/arcane-agent"
+  authelia:
+    instances:
+      authelia: "/opt/authelia"
+    sidecars:
+      redis:
+        authelia-redis: "/opt/authelia-redis"
+  authentik:
+    instances:
+      authentik: "/opt/authentik"
+    sidecars:
+      postgres:
+        authentik-postgres: "/opt/authentik/postgres"
+  autobrr:
+    instances:
+      autobrr: "/opt/autobrr"
+  autoscan:
+    instances:
+      autoscan: "/opt/autoscan"
+  bazarr:
+    instances:
+      bazarr: "/opt/bazarr"
+  ddclient:
+    instances:
+      ddclient: "/opt/ddclient"
+  deluge:
+    instances:
+      deluge: "/opt/deluge"
+  diun:
+    instances:
+      diun: "/opt/diun"
+  dozzle:
+    instances:
+      dozzle: "/opt/dozzle"
+  emby:
+    instances:
+      emby: "/opt/emby"
+  error_pages:
+    instances:
+      error-pages: "/opt/error-pages"
+  gluetun:
+    instances:
+      gluetun: "/opt/gluetun"
+  grafana:
+    instances:
+      grafana: "/opt/grafana"
+  jackett:
+    instances:
+      jackett: "/opt/jackett"
+  jellyfin:
+    instances:
+      jellyfin: "/opt/jellyfin"
+  lidarr:
+    instances:
+      lidarr: "/opt/lidarr"
+  lldap:
+    instances:
+      lldap: "/opt/lldap"
+  mariadb:
+    instances:
+      mariadb: "/opt/mariadb"
+  mongodb:
+    instances:
+      mongo: "/opt/mongo"
+  netdata:
+    instances:
+      netdata: "/opt/netdata"
+  nginx:
+    instances:
+      nginx: "/opt/nginx"
+  nzbget:
+    instances:
+      nzbget: "/opt/nzbget"
+  nzbhydra2:
+    instances:
+      nzbhydra2: "/opt/nzbhydra2"
+  nzbthrottle:
+    instances:
+      nzbthrottle: "/opt/nzbthrottle"
+  organizr:
+    instances:
+      organizr: "/opt/organizr"
+  overseerr:
+    instances:
+      overseerr: "/opt/overseerr"
+  petio:
+    instances:
+      petio: "/opt/petio"
+    sidecars:
+      mongodb:
+        petio-mongo: "/opt/petio/mongodb"
+  plex:
+    instances:
+      plex: "/opt/plex"
+  portainer:
+    instances:
+      portainer: "/opt/portainer"
+  postgres:
+    instances:
+      postgres: "/opt/postgres"
+  prometheus:
+    instances:
+      prometheus: "/opt/prometheus"
+  prowlarr:
+    instances:
+      prowlarr: "/opt/prowlarr"
+  qbittorrent:
+    instances:
+      qbittorrent: "/opt/qbittorrent"
+  radarr:
+    instances:
+      radarr: "/opt/radarr"
+  redis:
+    instances:
+      redis: "/opt/redis"
+  sabnzbd:
+    instances:
+      sabnzbd: "/opt/sabnzbd"
+  scrutiny:
+    instances:
+      scrutiny: "/opt/scrutiny"
+  seerr:
+    instances:
+      seerr: "/opt/seerr"
+  sonarr:
+    instances:
+      sonarr: "/opt/sonarr"
+  tautulli:
+    instances:
+      tautulli: "/opt/tautulli"
+  timescaledb:
+    instances:
+      timescaledb: "/opt/timescaledb"
+  traefik:
+    instances:
+      traefik: "/opt/traefik"
+  unpackerr:
+    instances:
+      unpackerr: "/opt/unpackerr"
+  whisparr:
+    instances:
+      whisparr: "/opt/whisparr"

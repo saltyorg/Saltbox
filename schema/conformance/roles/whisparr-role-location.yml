@@ -1,0 +1,16 @@
+# whisparr's role-level location key after the rename moves every instance, unless an
+# instance has its own per-instance key.
+---
+localhost:
+  whisparr_instances:
+  - "whisparr"
+  - "whisparr2"
+  - "whisparr3"
+  whisparr_role_paths_location: "/data/whisparr"
+  whisparr3_paths_location: "/srv/whisparr3"
+expect:
+  whisparr:
+    instances:
+      whisparr: "/data/whisparr"
+      whisparr2: "/data/whisparr"
+      whisparr3: "/srv/whisparr3"

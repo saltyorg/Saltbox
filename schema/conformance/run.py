@@ -4,7 +4,8 @@
 Each case in roles/ is an invented localhost.yml and the instances and appdata
 locations it must give. This runner resolves every case through Ansible, with
 the saltbox_role_defaults plugin and the role_var lookup of the Saltbox tree
-under test, and compares the results with the expected values.
+under test, and compares the results with the expected values. It first checks
+every role metadata file against the JSON Schema.
 
 sb's half of the corpus (sb announcements resolve --json, spec D18) doesn't
 exist yet: see run_sb() below.
@@ -13,6 +14,7 @@ exist yet: see run_sb() below.
 from __future__ import annotations
 
 import argparse
+import configparser
 import json
 import os
 import shutil
@@ -24,11 +26,15 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
+import jsonschema
 import yaml
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_SALTBOX = HERE.parent.parent
+SCHEMA = HERE.parent / "saltbox_role.v1.schema.json"
 PLUGIN = Path("vars_plugins") / "saltbox_role_defaults.py"
+CONFIG_PLUGIN = Path("vars_plugins") / "saltbox_config.py"
+CONFIGS = ("test", "saltbox")
 
 
 def load_yaml(path: Path) -> Any:
@@ -155,13 +161,37 @@ def build_playbook(
     return [play]
 
 
+def schema_problems(roles_paths: list[Path]) -> list[str]:
+    """Check every role metadata file in roles_paths against the JSON Schema."""
+    schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
+    jsonschema.Draft202012Validator.check_schema(schema)
+    validator = jsonschema.Draft202012Validator(schema)
+    problems = []
+    for roles_path in roles_paths:
+        for path in sorted(roles_path.glob("*/meta/saltbox_role.yml")):
+            for error in validator.iter_errors(load_yaml(path)):
+                where = "/".join(map(str, error.absolute_path)) or "the file"
+                problems.append(f"{path}: {where}: {error.message}")
+    return problems
+
+
+def saltbox_config(saltbox: Path) -> configparser.ConfigParser:
+    parser = configparser.ConfigParser(interpolation=None)
+    parser.read(saltbox / "ansible.cfg", encoding="utf-8")
+    return parser
+
+
 def prepare(
-    work: Path, saltbox: Path, extra_roles: list[Path], localhost: Any
+    work: Path, saltbox: Path, extra_roles: list[Path], localhost: Any, config: str
 ) -> dict[str, str]:
     """Build an inventory for one case and return the environment for ansible-playbook.
 
-    The plugin only serves the inventories directory next to it, so the case gets a copy of
+    The plugins only serve the inventories directory next to them, so the case gets a copy of
     the plugin under test beside an inventory of its own, with Saltbox's group_vars.
+
+    config "test" loads every role's defaults through the plugin, so roles outside the play
+    resolve as they would inside it. config "saltbox" uses the plugin settings of Saltbox's
+    ansible.cfg (load_defaults = false, with saltbox_config), as a Saltbox run does.
     """
     inventories = work / "inventories"
     (inventories / "host_vars").mkdir(parents=True)
@@ -175,32 +205,51 @@ def prepare(
     shutil.copy(saltbox / PLUGIN, work / PLUGIN)
 
     roles_paths = [*extra_roles, saltbox / "roles", saltbox / "resources" / "roles"]
-    config = work / "ansible.cfg"
-    config.write_text(
+    if config == "saltbox":
+        real = saltbox_config(saltbox)
+        enabled = real.get("defaults", "vars_plugins_enabled")
+        # saltbox_config reads the config files, or their shipped defaults, from beside its
+        # vars_plugins directory, and installs the core patches from there.
+        shutil.copy(saltbox / CONFIG_PLUGIN, work / CONFIG_PLUGIN)
+        for name in ("defaults", "saltbox_core_patches"):
+            (work / name).symlink_to(saltbox / name)
+        sections = {
+            section: dict(real.items(section))
+            for section in real.sections()
+            if section != "defaults"
+        }
+    else:
+        enabled = "saltbox_role_defaults,host_group_vars"
+        sections = {
+            "saltbox_role_defaults": {
+                "load_defaults": "true",
+                "roles_paths": ",".join(map(str, [saltbox / "roles", *extra_roles])),
+                "metadata_roles_paths": ",".join(map(str, roles_paths)),
+            }
+        }
+    text = (
         "[defaults]\n"
         f"inventory = {inventories / 'local'}\n"
         f"roles_path = {':'.join(map(str, roles_paths))}\n"
         f"lookup_plugins = {saltbox / 'lookup_plugins'}\n"
         f"filter_plugins = {saltbox / 'filter_plugins'}\n"
         f"vars_plugins = {work / 'vars_plugins'}\n"
-        "vars_plugins_enabled = saltbox_role_defaults,host_group_vars\n"
+        f"vars_plugins_enabled = {enabled}\n"
         "display_ok_hosts = false\n"
         "display_skipped_hosts = false\n"
         "retry_files_enabled = false\n"
         f"local_tmp = {work / 'tmp'}\n"
-        "\n[saltbox_role_defaults]\n"
-        # Every role's defaults are loaded, so roles outside the play resolve as they would
-        # inside it; metadata still takes precedence over them.
-        "load_defaults = true\n"
-        f"roles_paths = {','.join(map(str, [saltbox / 'roles', *extra_roles]))}\n"
-        f"metadata_roles_paths = {','.join(map(str, roles_paths))}\n"
     )
+    for section, items in sections.items():
+        text += f"\n[{section}]\n"
+        text += "".join(f"{key} = {value}\n" for key, value in items.items())
+    (work / "ansible.cfg").write_text(text)
     env = {
         key: value
         for key, value in os.environ.items()
         if not key.startswith("ANSIBLE_")
     }
-    env.update({"ANSIBLE_CONFIG": str(config), "ANSIBLE_NOCOLOR": "1"})
+    env.update({"ANSIBLE_CONFIG": str(work / "ansible.cfg"), "ANSIBLE_NOCOLOR": "1"})
     return env
 
 
@@ -209,20 +258,28 @@ def run_ansible(
 ) -> dict[str, Any]:
     with tempfile.TemporaryDirectory(prefix="role-corpus-") as temp:
         work = Path(temp)
-        env = prepare(work, saltbox, extra_roles, case.get("localhost"))
+        config = case.get("config", "test")
+        if config not in CONFIGS:
+            raise RuntimeError(
+                f"config must be one of {', '.join(CONFIGS)}, not {config!r}"
+            )
+        env = prepare(work, saltbox, extra_roles, case.get("localhost"), config)
         output = work / "result.json"
         roles_paths = [*extra_roles, saltbox / "roles"]
         playbook = work / "resolve.yml"
         with playbook.open("w", encoding="utf-8") as handle:
             yaml.safe_dump(build_playbook(case["expect"], roles_paths, output), handle)
-        completed = subprocess.run(  # nosec B603
-            [ansible_playbook, str(playbook)],
-            env=env,
-            cwd=work,
-            capture_output=True,
-            text=True,
-            check=False,
-        )
+        try:
+            completed = subprocess.run(  # nosec B603
+                [ansible_playbook, str(playbook)],
+                env=env,
+                cwd=work,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        except OSError as error:
+            raise RuntimeError(f"can't run {ansible_playbook}: {error}") from error
         if completed.returncode != 0:
             raise RuntimeError(completed.stdout + completed.stderr)
         result: dict[str, Any] = json.loads(output.read_text(encoding="utf-8"))
@@ -281,13 +338,23 @@ def main() -> int:
 
     saltbox = args.saltbox.resolve()
     extra = [path.resolve() for path in args.roles]
+    # Each case runs in a directory of its own, so a relative path must be resolved here.
+    ansible_playbook = args.ansible_playbook
+    if os.sep in ansible_playbook:
+        ansible_playbook = str(Path(ansible_playbook).resolve())
     cases = args.cases or sorted((HERE / "roles").glob("*.yml"))
+
+    invalid = schema_problems(
+        [*extra, saltbox / "roles", saltbox / "resources" / "roles"]
+    )
+    for problem in invalid:
+        print(f"FAIL {problem}")
     failed = 0
     results = {}
     for path in cases:
         case = load_yaml(path)
         try:
-            actual = run_ansible(args.ansible_playbook, saltbox, extra, case)
+            actual = run_ansible(ansible_playbook, saltbox, extra, case)
         except RuntimeError as error:
             print(f"FAIL {path.name}: ansible-playbook failed\n{error}")
             failed += 1
@@ -309,7 +376,9 @@ def main() -> int:
     if args.json:
         print(json.dumps(results, indent=2, sort_keys=True))
     print(f"{len(cases) - failed} of {len(cases)} cases passed")
-    return 1 if failed else 0
+    if invalid:
+        print(f"{len(invalid)} metadata schema problems")
+    return 1 if failed or invalid else 0
 
 
 if __name__ == "__main__":
