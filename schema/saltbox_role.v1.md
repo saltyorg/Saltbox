@@ -213,4 +213,32 @@ same order, so conditions on a removed role still resolve. Ansible never reads
 `roles_retired/`.
 
 When a repository removes a role, its metadata moves unchanged to
-`roles_retired/<role>.yml` with a `retired: "YYYY-MM-DD"` line added.
+`roles_retired/<role>.yml` with a `retired: "YYYY-MM-DD"` line added. The pull
+request that deletes `roles/<role>/` adds the retired file, so the role never
+exists in both places or in neither. For an invented role `lumen`, removed on
+1 March 2027:
+
+```yaml
+# Before: roles/lumen/meta/saltbox_role.yml
+---
+schema: 1
+instances:
+  multi:
+    - "lumen"
+paths:
+  folder: "{name}"
+  location: "{appdata}/{folder}"
+```
+
+```yaml
+# After: roles_retired/lumen.yml, and roles/lumen/ is deleted
+---
+schema: 1
+retired: "2027-03-01"
+instances:
+  multi:
+    - "lumen"
+paths:
+  folder: "{name}"
+  location: "{appdata}/{folder}"
+```

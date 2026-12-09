@@ -38,6 +38,14 @@ the included role gets, with the include's `vars`, for each instance of the
 including role. Sidecars are checked on the Ansible side only, because sb's
 `role:` conditions don't count them.
 
+A case's optional `retired:` maps a role to the content of its
+`roles_retired/<role>.yml`, written out in full. Ansible never reads
+`roles_retired/`, so its roles in `expect` are checked by sb's half only; the
+runner checks each entry against the schema and requires its `retired:` date.
+Never add a placeholder to a real `roles_retired/`: sb and saltbox-lint would
+treat it as a removed role. A role in both `roles/` and `roles_retired/` is
+invalid, so no case covers that; the schema check reports it.
+
 ## Running it
 
 ```sh
@@ -45,7 +53,8 @@ schema/conformance/run.py --ansible-playbook /srv/ansible/venv/bin/ansible-playb
 ```
 
 The runner first checks every `meta/saltbox_role.yml` in the roles
-directories against `saltbox_role.v1.schema.json`. Then it builds a throwaway
+directories, and every `roles_retired/<role>.yml` beside them, against
+`saltbox_role.v1.schema.json`. Then it builds a throwaway
 inventory for each case with Saltbox's `group_vars`, a copy of the plugin under
 test and the case's `localhost.yml`. `--roles DIR` puts another roles
 directory, such as Sandbox's, before Saltbox's, as a Sandbox run does.

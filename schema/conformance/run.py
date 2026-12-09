@@ -5,7 +5,7 @@ Each case in roles/ is an invented localhost.yml and the instances and appdata
 locations it must give. This runner resolves every case through Ansible, with
 the saltbox_role_defaults plugin and the role_var lookup of the Saltbox tree
 under test, and compares the results with the expected values. It first checks
-every role metadata file against the JSON Schema.
+every role metadata file, retired ones included, against the JSON Schema.
 
 sb's half of the corpus (sb announcements resolve --json, spec D18) doesn't
 exist yet: see run_sb() below.
@@ -161,17 +161,49 @@ def build_playbook(
     return [play]
 
 
-def schema_problems(roles_paths: list[Path]) -> list[str]:
-    """Check every role metadata file in roles_paths against the JSON Schema."""
+def validator() -> jsonschema.Draft202012Validator:
     schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
     jsonschema.Draft202012Validator.check_schema(schema)
-    validator = jsonschema.Draft202012Validator(schema)
+    return jsonschema.Draft202012Validator(schema)
+
+
+def metadata_problems(
+    check: jsonschema.Draft202012Validator, where: str, data: Any, retired: bool
+) -> list[str]:
+    """Check one metadata file; retired says whether it is roles_retired/<role>.yml."""
+    problems = []
+    for error in check.iter_errors(data):
+        path = "/".join(map(str, error.absolute_path)) or "the file"
+        problems.append(f"{where}: {path}: {error.message}")
+    has_retired = isinstance(data, dict) and "retired" in data
+    if retired and not has_retired:
+        problems.append(f"{where}: a retired role's metadata needs retired:")
+    if not retired and has_retired:
+        problems.append(f"{where}: retired: belongs only in roles_retired/<role>.yml")
+    return problems
+
+
+def schema_problems(roles_paths: list[Path]) -> list[str]:
+    """Check every role metadata file, and each repository's roles_retired/, against
+    the JSON Schema."""
+    check = validator()
     problems = []
     for roles_path in roles_paths:
         for path in sorted(roles_path.glob("*/meta/saltbox_role.yml")):
-            for error in validator.iter_errors(load_yaml(path)):
-                where = "/".join(map(str, error.absolute_path)) or "the file"
-                problems.append(f"{path}: {where}: {error.message}")
+            problems += metadata_problems(check, str(path), load_yaml(path), False)
+        for path in sorted((roles_path.parent / "roles_retired").glob("*.yml")):
+            problems += metadata_problems(check, str(path), load_yaml(path), True)
+            if (roles_path / path.stem).is_dir():
+                problems.append(f"{path}: {path.stem} is also in {roles_path}")
+    return problems
+
+
+def retired_problems(case: dict[str, Any]) -> list[str]:
+    """Check a case's retired: files, each the content of roles_retired/<role>.yml."""
+    check = validator()
+    problems = []
+    for role, data in sorted((case.get("retired") or {}).items()):
+        problems += metadata_problems(check, f"retired {role}", data, True)
     return problems
 
 
@@ -292,6 +324,9 @@ def run_sb(case: dict[str, Any]) -> dict[str, Any]:
     STUB: sb's half of the corpus needs `sb announcements resolve <role>... --json` (sb spec
     D18), which doesn't exist yet. Once it does, run it with the case's localhost.yml and
     compare its roles' instances and locations with case["expect"] as run_ansible's are.
+    Write each of the case's retired: entries to roles_retired/<role>.yml of a scratch copy
+    of the first roles directory's repository, never of the tree under test, so that sb
+    resolves those roles through its retired fallback.
     Sidecars stay Ansible-only, because sb's role: conditions don't count them.
     """
     raise NotImplementedError("sb announcements resolve --json doesn't exist yet")
@@ -353,19 +388,30 @@ def main() -> int:
     results = {}
     for path in cases:
         case = load_yaml(path)
-        try:
-            actual = run_ansible(ansible_playbook, saltbox, extra, case)
-        except RuntimeError as error:
-            print(f"FAIL {path.name}: ansible-playbook failed\n{error}")
-            failed += 1
-            continue
-        results[path.stem] = actual
-        problems = differences(case["expect"], actual)
+        # Ansible never reads roles_retired/, so retired roles are sb's half only.
+        retired = set(case.get("retired") or {})
+        problems = retired_problems(case)
+        ansible_case = {
+            **case,
+            "expect": {r: v for r, v in case["expect"].items() if r not in retired},
+        }
+        actual: dict[str, Any] = {}
+        if ansible_case["expect"]:
+            try:
+                actual = run_ansible(ansible_playbook, saltbox, extra, ansible_case)
+            except RuntimeError as error:
+                print(f"FAIL {path.name}: ansible-playbook failed\n{error}")
+                failed += 1
+                continue
+            results[path.stem] = actual
+        problems += differences(ansible_case["expect"], actual)
         if args.sb:
             try:
                 problems += differences(case["expect"], run_sb(case))
             except NotImplementedError as error:
                 print(f"SKIP {path.name} (sb): {error}")
+        elif retired:
+            print(f"NOTE {path.name}: {', '.join(sorted(retired))} resolve only in sb")
         if problems:
             failed += 1
             print(f"FAIL {path.name}")

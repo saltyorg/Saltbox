@@ -1,0 +1,24 @@
+# A removed role: its metadata moved unchanged to roles_retired/lumen.yml, with retired:
+# added. Ansible never reads roles_retired/, so only sb resolves it, through its retired
+# fallback, and the user's per-instance keys still apply.
+---
+retired:
+  lumen:
+    schema: 1
+    retired: "2027-03-01"
+    instances:
+      multi:
+        - "lumen"
+    paths:
+      folder: "{name}"
+      location: "{appdata}/{folder}"
+localhost:
+  lumen_instances:
+    - "lumen"
+    - "lumen-archive"
+  lumen_archive_paths_location: "/data/lumen-archive"
+expect:
+  lumen:
+    instances:
+      lumen: "/opt/lumen"
+      lumen-archive: "/data/lumen-archive"
