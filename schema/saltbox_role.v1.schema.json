@@ -101,7 +101,7 @@
     },
     "instance_name": {
       "type": "string",
-      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]+$"
     },
     "template": {
       "description": "Literal text and the placeholders {appdata}, {name} and {folder}. No Jinja delimiters and no other braces.",

@@ -105,7 +105,7 @@ METADATA_FILE = os.path.join("meta", "saltbox_role.yml")
 SUPPORTED_SCHEMAS = (1,)
 
 _ROLE_NAME = re.compile(r"^[a-z][a-z0-9_]*$")
-_INSTANCE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
+_INSTANCE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]+$")
 _TEMPLATE = re.compile(
     r"^(?:[A-Za-z0-9_./-]"
     r"|\{(?:appdata|name|folder)\})+$"
