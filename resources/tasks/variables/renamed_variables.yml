@@ -1,0 +1,26 @@
+#########################################################################################
+# Title:         Saltbox: Resources | Tasks | Variables | Renamed Variables             #
+# Author(s):     salty                                                                  #
+# URL:           https://github.com/saltyorg/Saltbox                                    #
+# --                                                                                    #
+#########################################################################################
+#                   GNU General Public License v3.0                                     #
+#########################################################################################
+---
+# saltbox_role_metadata_renamed_from comes from the saltbox_role_defaults vars plugin: each
+# old name in role metadata's renamed_from that no longer has any effect, and its new name.
+- name: "Resources | Tasks | Variables | Renamed Variables | Find renamed variables that are still set"
+  ansible.builtin.set_fact:
+    renamed_variables_still_set: "{{ lookup('ansible.builtin.varnames',
+                                            '^(' ~ (saltbox_role_metadata_renamed_from | list | join('|')) ~ ')$',
+                                            wantlist=True)
+                                  if (saltbox_role_metadata_renamed_from | default({}) | length > 0)
+                                  else [] }}"
+
+- name: "Resources | Tasks | Variables | Renamed Variables | Fail when a renamed variable is still set"
+  ansible.builtin.fail:
+    msg: >-
+      '{{ item }}' was renamed to '{{ saltbox_role_metadata_renamed_from[item] }}', and the old
+      name no longer has any effect. Rename it where you set it, such as
+      inventories/host_vars/localhost.yml.
+  loop: "{{ renamed_variables_still_set | sort }}"

@@ -18,7 +18,9 @@ DOCUMENTATION = """
         Role defaults directories are read in the listed order and roles alphabetically within
         each, so a later file's top-level key replaces the same key from an earlier file.
       - Also sets C(saltbox_role_metadata_schemas), the list of metadata schema versions this
-        plugin reads.
+        plugin reads, and C(saltbox_role_metadata_renamed_from), which maps each old name in a
+        C(renamed_from) entry without C(instance) to the variable that replaced it. Saltbox's
+        and Sandbox's sanity checks fail when one of those old names is still set.
       - Each file is parsed once per run. Changes made to a file during a run are not seen until
         the next run.
       - Enable it before C(host_group_vars) in C(vars_plugins_enabled), so
@@ -191,6 +193,7 @@ class _Metadata:
         self.own_paths = False
         self.shared_with: str | None = None
         self.sidecar_roles: dict[str, str] = {}
+        self.renamed: dict[str, str] = {}
 
     def fail(self, problem: str) -> AnsibleParserError:
         return AnsibleParserError(
@@ -348,6 +351,9 @@ class _Metadata:
                 if entry in seen:
                     raise self.fail(f"{where} lists {old_name} twice.")
                 seen.add(entry)
+                # An old name with an instance is still that instance's own key.
+                if "instance" not in old:
+                    self.renamed[old_name] = new_name
 
     def paths(self, paths: Any, name: str) -> dict[str, Any]:
         role = self.role
@@ -469,11 +475,14 @@ def _check_references(files: Mapping[str, _Metadata]) -> None:
 def _load_metadata(loader: DataLoader, roles_paths: tuple[str, ...]) -> dict[str, Any]:
     data: dict[str, Any] = {"saltbox_role_metadata_schemas": list(SUPPORTED_SCHEMAS)}
     files: dict[str, _Metadata] = {}
+    renamed: dict[str, str] = {}
     for role, found in _metadata_files(roles_paths):
         content = loader.load_from_file(found, cache="all", unsafe=True)
         metadata = files[role] = _Metadata(role, found, content)
         data.update(metadata.variables())
+        renamed.update(metadata.renamed)
     _check_references(files)
+    data["saltbox_role_metadata_renamed_from"] = dict(sorted(renamed.items()))
     return data
 
 

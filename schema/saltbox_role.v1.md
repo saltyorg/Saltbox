@@ -98,7 +98,10 @@ each of `folder` and `location` it declares, and none for one it leaves out.
   metadata owns or a variable defined in the role's `defaults/main.yml`. Old
   names are exact names, never patterns, and no file may define or reference
   them. An old name with `instance:` is also that instance's per-instance key:
-  it still works, but only for the instance of that name.
+  it still works, but only for the instance of that name. Any other old name
+  has no effect, so the plugin publishes them in
+  `saltbox_role_metadata_renamed_from` (old name to new name), and Saltbox's
+  and Sandbox's sanity checks fail while a user still sets one.
 - `retired:` appears only in `roles_retired/<role>.yml`, and is then required.
   A role can't be both in `roles/<role>/` and in `roles_retired/<role>.yml`.
 
