@@ -9,4 +9,3 @@ sidecars:
   mongodb:
     name: "{parent.name}-mongo"
     location: "{parent.location}/mongodb"
-    shape: "existing"

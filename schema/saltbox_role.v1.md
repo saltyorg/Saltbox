@@ -36,7 +36,6 @@ sidecars:
     name: "{parent.name}-postgres"
     folder: "{parent.name}"
     location: "{appdata}/{folder}/postgres"
-    shape: "existing"
 ```
 
 A role that renamed a variable lists the old names:
@@ -56,23 +55,21 @@ renamed_from:
 | `schema` | Format version, the integer `1` | required |
 | `instances.single` | Default of `<role>_name`; the role has no instance loop | one of the two is required |
 | `instances.multi` | Default of `<role>_instances`; the role loops over them and sets `<role>_name`. An empty list means users must list their own | one of the two is required |
-| `paths.folder` | Default of `<role>_role_paths_folder` | `"{name}"` |
-| `paths.location` | Default of `<role>_role_paths_location` | `"{appdata}/{folder}"` |
+| `paths.folder` | Default of `<role>_role_paths_folder` | required with `paths`, unless `shared_with` |
+| `paths.location` | Default of `<role>_role_paths_location` | required with `paths`, unless `shared_with` |
 | `paths.shared_with` | The role uses another role's folder and location as its own; instead of `folder` and `location` | none |
 | `sidecars.<id>` | A role included as part of this one; `<id>` is this role's name for it | none |
 | `sidecars.<id>.role` | The role included | `<id>` |
 | `sidecars.<id>.name` | Default of `<role>_role_<id>_name` | `"{parent.name}-<id>"` |
-| `sidecars.<id>.folder` | Default of `<role>_role_<id>_paths_folder` | standard layout: `"{parent.folder}/<id>"` |
-| `sidecars.<id>.location` | Default of `<role>_role_<id>_paths_location` | standard layout: `"{parent.location}/<id>"` |
-| `sidecars.<id>.shape` | `existing`: declared as it was before metadata, keeping its folders | standard layout |
+| `sidecars.<id>.folder` | Default of `<role>_role_<id>_paths_folder` | none: no such key |
+| `sidecars.<id>.location` | Default of `<role>_role_<id>_paths_location` | none: no such key |
 | `sidecars.<id>.data` | `false`: the sidecar has no appdata folder and no paths keys | has data |
 | `renamed_from.<key>` | Exact old names of this role's variable `<key>`, each `{name: "<old>"}` or `{name: "<old>", instance: "<instance>"}` | none |
 | `retired` | Date the role was removed, `"YYYY-MM-DD"` | only in `roles_retired/` |
 
-A role without `paths` has no appdata folder. A sidecar with
-`shape: existing` gets paths keys only for the `folder` and `location` it
-declares. A sidecar without `shape` always has both, using the standard layout
-for any it omits.
+A role without `paths` has no appdata folder. A sidecar gets a paths key for
+each of `folder` and `location` it declares, and none for one it leaves out.
+`data: false` states that it has neither.
 
 ## Rules the JSON Schema doesn't state
 
@@ -82,13 +79,16 @@ for any it omits.
 - Placeholders are the only braces allowed. `{{`, `{%` and `{#` never appear.
 - After each placeholder is taken as one path component, a template has no
   empty, `.` or `..` component.
-- A `folder` is relative: it doesn't start with `/` and uses only `{name}`,
-  `{parent.name}` and `{parent.folder}`, plus literal text.
+- A `folder` is relative: it doesn't start with `/`. A role's uses only
+  `{name}`, and a sidecar's only `{parent.name}` and `{parent.folder}`, plus
+  literal text.
 - A `location` is absolute: it starts with `{appdata}` or `{parent.location}`,
   followed by `/` and more components or by nothing (`{parent.location}`
-  only). It may use `{folder}` when a folder is declared or defaulted.
+  only). It may use `{folder}` when the same `paths` or sidecar declares a
+  folder.
 - A sidecar `name` uses only `{parent.name}` and literal text, without `/`.
-- `{parent.*}` placeholders appear only in sidecars.
+- `{name}` appears only in a role's `paths`, and `{parent.*}` placeholders
+  only in sidecars.
 - `paths.shared_with` names a role whose metadata has `instances.single` and
   its own `folder` and `location`, not another `shared_with`.
 - A sidecar's `role` names a role with metadata. Its `instances` decide which
@@ -110,7 +110,7 @@ template as Jinja; sb substitutes the same values itself.
 | Placeholder | In a role's `paths` | In sidecar `<id>` of role `R` |
 | --- | --- | --- |
 | `{appdata}` | `{{ server_appdata_path }}` | `{{ server_appdata_path }}` |
-| `{name}` | `{{ R_name }}`, the instance | `{{ lookup('role_var', '_<id>_name', role='R') }}` |
+| `{name}` | `{{ R_name }}`, the instance | not allowed |
 | `{folder}` | `{{ R_role_paths_folder }}` | `{{ lookup('role_var', '_<id>_paths_folder', role='R') }}` |
 | `{parent.name}` | not allowed | `{{ R_name }}` |
 | `{parent.folder}` | not allowed | `{{ lookup('role_var', '_paths_folder', role='R') }}` |

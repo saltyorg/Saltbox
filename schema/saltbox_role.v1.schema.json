@@ -37,13 +37,14 @@
         {
           "type": "object",
           "additionalProperties": false,
+          "required": ["folder", "location"],
           "properties": {
             "folder": {
-              "description": "Default of <role>_role_paths_folder. Default when omitted: \"{name}\".",
+              "description": "Default of <role>_role_paths_folder.",
               "$ref": "#/$defs/template"
             },
             "location": {
-              "description": "Default of <role>_role_paths_location. Default when omitted: \"{appdata}/{folder}\".",
+              "description": "Default of <role>_role_paths_location.",
               "$ref": "#/$defs/template"
             }
           }
@@ -132,16 +133,12 @@
           "$ref": "#/$defs/template"
         },
         "folder": {
-          "description": "Default of <role>_role_<id>_paths_folder.",
+          "description": "Default of <role>_role_<id>_paths_folder. Left out: the sidecar has no such key.",
           "$ref": "#/$defs/template"
         },
         "location": {
-          "description": "Default of <role>_role_<id>_paths_location.",
+          "description": "Default of <role>_role_<id>_paths_location. Left out: the sidecar has no such key.",
           "$ref": "#/$defs/template"
-        },
-        "shape": {
-          "description": "existing: a sidecar declared as it was before metadata, keeping its folder layout. New sidecars omit it and use the standard layout.",
-          "const": "existing"
         },
         "data": {
           "description": "false: the sidecar has no appdata folder, so it has no paths keys.",

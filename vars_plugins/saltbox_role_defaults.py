@@ -114,9 +114,9 @@ _ROOTS = ("{appdata}", "{parent.location}")
 _ROLE_FOLDER = frozenset({"name"})
 _ROLE_LOCATION = frozenset({"appdata", "name", "folder"})
 _SIDECAR_NAME = frozenset({"parent.name"})
-_SIDECAR_FOLDER = frozenset({"name", "parent.name", "parent.folder"})
+_SIDECAR_FOLDER = frozenset({"parent.name", "parent.folder"})
 _SIDECAR_LOCATION = frozenset(
-    {"appdata", "name", "parent.name", "parent.folder", "parent.location"}
+    {"appdata", "parent.name", "parent.folder", "parent.location"}
 )
 
 _IS_INVENTORY_DIR: dict[str, bool] = {}
@@ -367,6 +367,9 @@ class _Metadata:
                 f"{role}_role_paths_location": trust_as_template(location),
             }
         self.keys(paths, "paths", {"folder", "location"})
+        for key in ("folder", "location"):
+            if key not in paths:
+                raise self.fail(f"paths needs {key}, or shared_with instead.")
         self.own_paths = True
         translations = {
             "appdata": "{{ server_appdata_path }}",
@@ -374,14 +377,14 @@ class _Metadata:
             "folder": f"{{{{ {role}_role_paths_folder }}}}",
         }
         folder = self.render(
-            paths.get("folder", "{name}"),
+            paths["folder"],
             "paths.folder",
             translations,
             _ROLE_FOLDER,
             "folder",
         )
         location = self.render(
-            paths.get("location", "{appdata}/{folder}"),
+            paths["location"],
             "paths.location",
             translations,
             _ROLE_LOCATION,
@@ -398,16 +401,11 @@ class _Metadata:
         role = self.role
         where = f"sidecars.{sidecar_id}"
         sidecar = self.mapping(sidecar, where)
-        self.keys(
-            sidecar, where, {"role", "name", "folder", "location", "shape", "data"}
-        )
+        self.keys(sidecar, where, {"role", "name", "folder", "location", "data"})
         child = sidecar.get("role", sidecar_id)
         if not isinstance(child, str) or not _ROLE_NAME.match(child):
             raise self.fail(f"{where}.role must be a role name.")
         self.sidecar_roles[sidecar_id] = child
-        shape = sidecar.get("shape")
-        if shape not in (None, "existing"):
-            raise self.fail(f"{where}.shape must be existing.")
         if "data" in sidecar and sidecar["data"] is not False:
             raise self.fail(f"{where}.data can only be false; leave it out otherwise.")
         has_data = "data" not in sidecar
@@ -430,20 +428,12 @@ class _Metadata:
             return result
         translations = {
             "appdata": "{{ server_appdata_path }}",
-            "name": f"{{{{ {own}_name', role='{role}') }}}}",
             "parent.name": parent_name,
             "parent.folder": f"{{{{ lookup('role_var', '_paths_folder', role='{role}') }}}}",
             "parent.location": f"{{{{ lookup('role_var', '_paths_location', role='{role}') }}}}",
         }
         folder = sidecar.get("folder")
         location = sidecar.get("location")
-        if shape is None:
-            folder = folder if folder is not None else f"{{parent.folder}}/{sidecar_id}"
-            location = (
-                location
-                if location is not None
-                else f"{{parent.location}}/{sidecar_id}"
-            )
         allowed = _SIDECAR_LOCATION
         if folder is not None:
             result[f"{prefix}_paths_folder"] = self.render(
