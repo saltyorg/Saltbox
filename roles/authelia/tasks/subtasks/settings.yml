@@ -39,7 +39,7 @@
     argv:
       - "yyq"
       - "-i"
-      - ".session.redis.host = \"authelia-redis\""
+      - ".session.redis.host = \"{{ lookup('role_var', '_redis_name', role='authelia') }}\""
       - "{{ lookup('role_var', '_paths_location', role='authelia') }}/configuration.yml"
   become: true
   become_user: "{{ user.name }}"

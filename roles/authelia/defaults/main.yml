@@ -330,9 +330,9 @@ authelia_role_docker_networks: "{{ docker_networks_common
 authelia_role_docker_restart_policy: unless-stopped
 
 # Dependencies
-authelia_role_depends_on: "{{ 'authelia-redis,lldap'
+authelia_role_depends_on: "{{ lookup('role_var', '_redis_name', role='authelia') ~ ',lldap'
                            if (lookup('role_var', '_authentication_backend', role='authelia') == 'ldap')
-                           else 'authelia-redis' }}"
+                           else lookup('role_var', '_redis_name', role='authelia') }}"
 authelia_role_depends_on_delay: "0"
 authelia_role_depends_on_healthchecks: "{{ 'true'
                                         if (lookup('role_var', '_authentication_backend', role='authelia') == 'ldap')

@@ -190,7 +190,7 @@ session:
   remember_me: 1M
   same_site: lax
   redis:
-    host: authelia-redis
+    host: {{ lookup('role_var', '_redis_name', role='authelia') }}
     port: 6379
   cookies:
     - domain: {{ lookup('role_var', '_web_domain', role='authelia') | lower }}

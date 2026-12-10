@@ -96,6 +96,6 @@ petio_role_docker_restart_policy: unless-stopped
 petio_role_docker_user: "{{ uid }}:{{ gid }}"
 
 # Dependencies
-petio_role_depends_on: "{{ petio_name }}-mongo"
+petio_role_depends_on: "{{ lookup('role_var', '_mongodb_name', role='petio') }}"
 petio_role_depends_on_delay: "0"
 petio_role_depends_on_healthchecks: "false"
