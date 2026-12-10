@@ -255,7 +255,7 @@ def prepare(
         sections = {
             "saltbox_role_defaults": {
                 "load_defaults": "true",
-                "roles_paths": ",".join(map(str, [saltbox / "roles", *extra_roles])),
+                "roles_paths": ",".join(map(str, [*extra_roles, saltbox / "roles"])),
                 "metadata_roles_paths": ",".join(map(str, roles_paths)),
             }
         }

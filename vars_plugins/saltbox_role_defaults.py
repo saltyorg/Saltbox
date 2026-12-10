@@ -14,9 +14,9 @@ DOCUMENTATION = """
       - Adds both to the variables of the C(all) group in the C(inventories) directory of the
         Saltbox repository that contains this plugin, with the metadata taking precedence over the
         role defaults.
-      - Metadata is read from the first directory in O(metadata_roles_paths) that has the role.
-        Role defaults directories are read in the listed order and roles alphabetically within
-        each, so a later file's top-level key replaces the same key from an earlier file.
+      - Metadata is read from the first directory in O(metadata_roles_paths) that has the role,
+        and role defaults from the first directory in O(roles_paths) that has the role, as
+        Ansible's C(roles_path) picks a role.
       - Also sets C(saltbox_role_metadata_schemas), the list of metadata schema versions this
         plugin reads, and C(saltbox_role_metadata_renamed_from), which maps each old name in a
         C(renamed_from) entry without C(instance) to the variable that replaced it. Saltbox's
@@ -133,35 +133,37 @@ def _is_inventory_dir(path: str) -> bool:
         return result
 
 
-def _defaults_files(roles_path: str) -> list[str]:
-    try:
-        names = sorted(os.listdir(roles_path))
-    except FileNotFoundError:
-        return []
-    files = []
-    for name in names:
-        candidate = os.path.join(roles_path, name, "defaults", "main.yml")
-        if os.path.isfile(candidate):
-            files.append(candidate)
-    return files
+def _defaults_files(roles_paths: tuple[str, ...]) -> list[str]:
+    """Return each role's defaults file, the first directory that has the role winning."""
+    found: dict[str, str] = {}
+    for roles_path in roles_paths:
+        try:
+            names = sorted(os.listdir(roles_path))
+        except (FileNotFoundError, NotADirectoryError):
+            continue
+        for name in names:
+            if name in found or not os.path.isdir(os.path.join(roles_path, name)):
+                continue
+            # A role without defaults still hides a later directory's role of that name.
+            found[name] = os.path.join(roles_path, name, "defaults", "main.yml")
+    return [path for _, path in sorted(found.items()) if os.path.isfile(path)]
 
 
 def _load_defaults(loader: DataLoader, roles_paths: tuple[str, ...]) -> dict[str, Any]:
     data: dict[str, Any] = {}
-    for roles_path in roles_paths:
-        for found in _defaults_files(roles_path):
-            new_data = loader.load_from_file(
-                found, cache="all", unsafe=True, trusted_as_template=True
+    for found in _defaults_files(roles_paths):
+        new_data = loader.load_from_file(
+            found, cache="all", unsafe=True, trusted_as_template=True
+        )
+        if new_data is None:
+            continue
+        if not isinstance(new_data, Mapping):
+            raise AnsibleParserError(
+                message=f"Invalid role defaults file {found!r}.",
+                obj=new_data,
+                help_text="Role defaults files must contain a dictionary of variables.",
             )
-            if new_data is None:
-                continue
-            if not isinstance(new_data, Mapping):
-                raise AnsibleParserError(
-                    message=f"Invalid role defaults file {found!r}.",
-                    obj=new_data,
-                    help_text="Role defaults files must contain a dictionary of variables.",
-                )
-            data = combine_vars(data, new_data)
+        data = combine_vars(data, new_data)
     return data
 
 
