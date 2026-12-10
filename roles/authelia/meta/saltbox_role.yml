@@ -5,6 +5,3 @@ instances:
 paths:
   folder: "{name}"
   location: "{appdata}/{folder}"
-sidecars:
-  redis:
-    name: "authelia-redis"

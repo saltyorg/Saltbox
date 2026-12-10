@@ -18,8 +18,8 @@ DOCUMENTATION = """
         and role defaults from the first directory in O(roles_paths) that has the role, as
         Ansible's C(roles_path) picks a role.
       - Also sets C(saltbox_role_metadata_schemas), the list of metadata schema versions this
-        plugin reads, and C(saltbox_role_metadata_renamed_from), which maps each old name in a
-        C(renamed_from) entry without C(instance) to the variable that replaced it. Saltbox's
+        plugin reads, and C(saltbox_role_metadata_renamed_from), which maps each old name in
+        C(renamed_from) to the variable that replaced it. Saltbox's
         and Sandbox's sanity checks fail when one of those old names is still set.
       - Each file is parsed once per run. Changes made to a file during a run are not seen until
         the next run.
@@ -73,7 +73,8 @@ DOCUMENTATION = """
         them.
       - A metadata file with a schema version this plugin doesn't read fails the run, naming the
         file. So does a file that breaks the format, including the rules of
-        C(schema/saltbox_role.v1.md) that span files, such as a sidecar role without metadata.
+        C(schema/saltbox_role.v1.md) that span files, such as a C(shared_with) role without
+        metadata.
     author: salty
     requirements:
       - Enabled in configuration
@@ -107,19 +108,13 @@ _ROLE_NAME = re.compile(r"^[a-z][a-z0-9_]*$")
 _INSTANCE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
 _TEMPLATE = re.compile(
     r"^(?:[A-Za-z0-9_./-]"
-    r"|\{(?:appdata|name|folder|parent\.name|parent\.folder|parent\.location)\})+$"
+    r"|\{(?:appdata|name|folder)\})+$"
 )
-_PLACEHOLDER = re.compile(r"\{([a-z.]+)\}")
-_ROOTS = ("{appdata}", "{parent.location}")
+_PLACEHOLDER = re.compile(r"\{([a-z]+)\}")
 
 # The placeholders each kind of template may use.
 _ROLE_FOLDER = frozenset({"name"})
 _ROLE_LOCATION = frozenset({"appdata", "name", "folder"})
-_SIDECAR_NAME = frozenset({"parent.name"})
-_SIDECAR_FOLDER = frozenset({"parent.name", "parent.folder"})
-_SIDECAR_LOCATION = frozenset(
-    {"appdata", "parent.name", "parent.folder", "parent.location"}
-)
 
 _IS_INVENTORY_DIR: dict[str, bool] = {}
 _LOADED: dict[tuple[bool, tuple[str, ...], tuple[str, ...]], dict[str, Any]] = {}
@@ -194,7 +189,6 @@ class _Metadata:
         self.single = False
         self.own_paths = False
         self.shared_with: str | None = None
-        self.sidecar_roles: dict[str, str] = {}
         self.renamed: dict[str, str] = {}
 
     def fail(self, problem: str) -> AnsibleParserError:
@@ -234,8 +228,7 @@ class _Metadata:
     ) -> str:
         """Check a template and write it as Jinja, with each placeholder's fixed translation.
 
-        kind is name (one component), folder (relative) or location (absolute: it starts with
-        {appdata} or {parent.location}).
+        kind is folder (relative) or location (absolute: it starts with {appdata}).
         """
         if not isinstance(template, str) or not _TEMPLATE.match(template):
             raise self.fail(f"{where} must be a path template.")
@@ -243,21 +236,14 @@ class _Metadata:
             if placeholder not in allowed:
                 raise self.fail(f"{where} can't use {{{placeholder}}}.")
         parts = template.split("/")
-        if kind == "name":
-            if len(parts) != 1:
-                raise self.fail(f"{where} must not contain /.")
-        elif kind == "location":
-            if parts[0] not in _ROOTS:
-                raise self.fail(
-                    f"{where} must start with {{appdata}} or {{parent.location}}."
-                )
-            if parts[0] == "{appdata}" and len(parts) == 1:
+        if kind == "location":
+            if parts[0] != "{appdata}":
+                raise self.fail(f"{where} must start with {{appdata}}.")
+            if len(parts) == 1:
                 raise self.fail(f"{where} must name a folder under {{appdata}}.")
             parts = parts[1:]
-            if any(root in part for root in _ROOTS for part in parts):
-                raise self.fail(
-                    f"{where} can use {{appdata}} and {{parent.location}} only at its start."
-                )
+            if any("{appdata}" in part for part in parts):
+                raise self.fail(f"{where} can use {{appdata}} only at its start.")
         elif template.startswith("/"):
             raise self.fail(f"{where} must be relative.")
         if any(part in ("", ".", "..") for part in parts):
@@ -286,7 +272,7 @@ class _Metadata:
         self.keys(
             data,
             "The file",
-            {"schema", "instances", "paths", "sidecars", "renamed_from"},
+            {"schema", "instances", "paths", "renamed_from"},
         )
         result: dict[str, Any] = {}
 
@@ -313,13 +299,6 @@ class _Metadata:
         if "paths" in data:
             result.update(self.paths(data["paths"], name))
 
-        if "sidecars" in data:
-            sidecars = self.non_empty_mapping(data, "sidecars")
-            for sidecar_id, sidecar in sidecars.items():
-                if not isinstance(sidecar_id, str) or not _ROLE_NAME.match(sidecar_id):
-                    raise self.fail(f"sidecar id {sidecar_id!r} must be a role name.")
-                result.update(self.sidecar(str(sidecar_id), sidecar or {}, name))
-
         if "renamed_from" in data:
             self.renamed_from(self.non_empty_mapping(data, "renamed_from"))
         return result
@@ -341,21 +320,16 @@ class _Metadata:
             seen = set()
             for old in old_names:
                 old = self.mapping(old, f"Each entry of {where}")
-                self.keys(old, f"An entry of {where}", {"name", "instance"})
+                self.keys(old, f"An entry of {where}", {"name"})
                 old_name = old.get("name")
                 if not isinstance(old_name, str) or not _ROLE_NAME.match(old_name):
                     raise self.fail(
                         f"Each entry of {where} needs a variable name in name."
                     )
-                if "instance" in old:
-                    self.instance_name(old["instance"], f"{where} instance")
-                entry = (old_name, old.get("instance"))
-                if entry in seen:
+                if old_name in seen:
                     raise self.fail(f"{where} lists {old_name} twice.")
-                seen.add(entry)
-                # An old name with an instance is still that instance's own key.
-                if "instance" not in old:
-                    self.renamed[old_name] = new_name
+                seen.add(old_name)
+                self.renamed[old_name] = new_name
 
     def paths(self, paths: Any, name: str) -> dict[str, Any]:
         role = self.role
@@ -403,67 +377,10 @@ class _Metadata:
             f"{role}_role_paths_location": location,
         }
 
-    def sidecar(
-        self, sidecar_id: str, sidecar: Any, parent_name: str
-    ) -> dict[str, Any]:
-        role = self.role
-        where = f"sidecars.{sidecar_id}"
-        sidecar = self.mapping(sidecar, where)
-        self.keys(sidecar, where, {"role", "name", "folder", "location", "data"})
-        child = sidecar.get("role", sidecar_id)
-        if not isinstance(child, str) or not _ROLE_NAME.match(child):
-            raise self.fail(f"{where}.role must be a role name.")
-        self.sidecar_roles[sidecar_id] = child
-        if "data" in sidecar and sidecar["data"] is not False:
-            raise self.fail(f"{where}.data can only be false; leave it out otherwise.")
-        has_data = "data" not in sidecar
-        prefix = f"{role}_role_{sidecar_id}"
-        own = f"lookup('role_var', '_{sidecar_id}"
-        result: dict[str, Any] = {
-            f"{prefix}_name": self.render(
-                sidecar.get("name", f"{{parent.name}}-{sidecar_id}"),
-                f"{where}.name",
-                {"parent.name": parent_name},
-                _SIDECAR_NAME,
-                "name",
-            )
-        }
-        if not has_data:
-            if "folder" in sidecar or "location" in sidecar:
-                raise self.fail(
-                    f"{where} has data: false, so it has no folder or location."
-                )
-            return result
-        translations = {
-            "appdata": "{{ server_appdata_path }}",
-            "parent.name": parent_name,
-            "parent.folder": f"{{{{ lookup('role_var', '_paths_folder', role='{role}') }}}}",
-            "parent.location": f"{{{{ lookup('role_var', '_paths_location', role='{role}') }}}}",
-        }
-        folder = sidecar.get("folder")
-        location = sidecar.get("location")
-        allowed = _SIDECAR_LOCATION
-        if folder is not None:
-            result[f"{prefix}_paths_folder"] = self.render(
-                folder, f"{where}.folder", translations, _SIDECAR_FOLDER, "folder"
-            )
-            translations["folder"] = f"{{{{ {own}_paths_folder', role='{role}') }}}}"
-            allowed = allowed | {"folder"}
-        if location is not None:
-            result[f"{prefix}_paths_location"] = self.render(
-                location, f"{where}.location", translations, allowed, "location"
-            )
-        return result
-
 
 def _check_references(files: Mapping[str, _Metadata]) -> None:
-    """Check the rules that span files: sidecar roles and shared_with targets."""
+    """Check the rule that spans files: shared_with targets."""
     for metadata in files.values():
-        for sidecar_id, child in metadata.sidecar_roles.items():
-            if child not in files:
-                raise metadata.fail(
-                    f"sidecars.{sidecar_id} includes role {child}, which has no metadata."
-                )
         owner = metadata.shared_with
         if owner is not None:
             target = files.get(owner)

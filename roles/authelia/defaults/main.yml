@@ -249,6 +249,12 @@ authelia_role_response_headers:
   - "Remote-Email"
 
 ################################
+# Redis
+################################
+
+authelia_role_redis_name: "authelia-redis"
+
+################################
 # Paths
 ################################
 

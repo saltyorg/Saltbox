@@ -5,8 +5,3 @@ instances:
 paths:
   folder: "{name}"
   location: "{appdata}/{folder}"
-sidecars:
-  postgres:
-    name: "{parent.name}-postgres"
-    folder: "{parent.folder}/postgres"
-    location: "{appdata}/{folder}"

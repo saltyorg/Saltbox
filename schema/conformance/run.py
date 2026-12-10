@@ -42,44 +42,6 @@ def load_yaml(path: Path) -> Any:
         return yaml.safe_load(handle)
 
 
-def walk_tasks(tasks: Any) -> list[dict[str, Any]]:
-    """Return every task in a task list, blocks included."""
-    found: list[dict[str, Any]] = []
-    if not isinstance(tasks, list):
-        return found
-    for task in tasks:
-        if not isinstance(task, dict):
-            continue
-        found.append(task)
-        for key in ("block", "rescue", "always"):
-            found.extend(walk_tasks(task.get(key)))
-    return found
-
-
-def include_vars(roles_paths: list[Path], parent: str, child: str) -> dict[str, Any]:
-    """Return the vars of the one include_role task in parent's tasks that includes child."""
-    for roles_path in roles_paths:
-        tasks_dir = roles_path / parent / "tasks"
-        if not tasks_dir.is_dir():
-            continue
-        matches = []
-        for path in sorted(tasks_dir.rglob("*.yml")):
-            for task in walk_tasks(load_yaml(path)):
-                include = task.get("ansible.builtin.include_role") or task.get(
-                    "include_role"
-                )
-                if isinstance(include, dict) and include.get("name") == child:
-                    matches.append(task.get("vars") or {})
-        if len(matches) != 1:
-            raise SystemExit(
-                f"role {parent} includes role {child} {len(matches)} times, not once"
-            )
-        return dict(matches[0])
-    raise SystemExit(
-        f"role {parent} has no tasks in {', '.join(map(str, roles_paths))}"
-    )
-
-
 def jinja(expression: str) -> str:
     return "{{ " + expression + " }}"
 
@@ -100,14 +62,12 @@ def locations(role: str) -> str:
     )
 
 
-def build_playbook(
-    expect: dict[str, Any], roles_paths: list[Path], output: Path
-) -> list[dict[str, Any]]:
-    """Return a play that resolves every role and sidecar in expect into output."""
+def build_playbook(expect: dict[str, Any], output: Path) -> list[dict[str, Any]]:
+    """Return a play that resolves every role in expect into output."""
     tasks: list[dict[str, Any]] = [
         {"name": "Start the results", "ansible.builtin.set_fact": {"corpus": {}}}
     ]
-    for role, expected in sorted(expect.items()):
+    for role in sorted(expect):
         tasks.append(
             {
                 "name": f"Resolve {role}",
@@ -119,29 +79,6 @@ def build_playbook(
                 },
             }
         )
-        # A sidecar is resolved as the include does it: with the include's vars and the
-        # parent's instance set, for each instance of the parent.
-        for child in sorted((expected or {}).get("sidecars") or {}):
-            passed = include_vars(roles_paths, role, child)
-            tasks.append(
-                {
-                    "name": f"Resolve {role}'s {child}",
-                    "loop": jinja(f"corpus['{role}'].instances | list"),
-                    "vars": {
-                        **passed,
-                        f"{role}_name": "{{ item }}",
-                        "role_name": role,
-                        "traefik_role_var": "{{ item }}",
-                        "resolved": locations(child),
-                    },
-                    "ansible.builtin.set_fact": {
-                        "corpus": jinja(
-                            f"corpus | combine({{'{role}': {{'sidecars': {{'{child}': resolved}}}}}}"
-                            ", recursive=true)"
-                        )
-                    },
-                }
-            )
     tasks.append(
         {
             "name": "Write the results",
@@ -297,10 +234,9 @@ def run_ansible(
             )
         env = prepare(work, saltbox, extra_roles, case.get("localhost"), config)
         output = work / "result.json"
-        roles_paths = [*extra_roles, saltbox / "roles"]
         playbook = work / "resolve.yml"
         with playbook.open("w", encoding="utf-8") as handle:
-            yaml.safe_dump(build_playbook(case["expect"], roles_paths, output), handle)
+            yaml.safe_dump(build_playbook(case["expect"], output), handle)
         try:
             completed = subprocess.run(  # nosec B603
                 [ansible_playbook, str(playbook)],
@@ -327,7 +263,6 @@ def run_sb(case: dict[str, Any]) -> dict[str, Any]:
     Write each of the case's retired: entries to roles_retired/<role>.yml of a scratch copy
     of the first roles directory's repository, never of the tree under test, so that sb
     resolves those roles through its retired fallback.
-    Sidecars stay Ansible-only, because sb's role: conditions don't count them.
     """
     raise NotImplementedError("sb announcements resolve --json doesn't exist yet")
 
@@ -340,12 +275,6 @@ def differences(expected: dict[str, Any], actual: dict[str, Any]) -> list[str]:
             problems.append(
                 f"{role}: expected {wanted['instances']}, got {got.get('instances')}"
             )
-        for child, sidecar in sorted((wanted.get("sidecars") or {}).items()):
-            got_sidecar = (got.get("sidecars") or {}).get(child)
-            if sidecar != got_sidecar:
-                problems.append(
-                    f"{role}'s {child}: expected {sidecar}, got {got_sidecar}"
-                )
     return problems
 
 

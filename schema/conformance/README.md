@@ -23,20 +23,11 @@ expect:
     instances:          # each instance and its appdata location
       sonarr: "/opt/sonarr"
       sonarr-4k: "/data/s4k"
-  arcane:
-    instances:
-      arcane: "/opt/arcane"
-    sidecars:           # roles this role includes, by included role name
-      postgres:
-        arcane-postgres: "/opt/arcane/postgres"
 ```
 
 An instance's location is what the role's tasks get from
 `lookup('role_var', '_paths_location')` for that instance, or `""` when the
-role has no appdata folder. A sidecar's is what
-the included role gets, with the include's `vars`, for each instance of the
-including role. Sidecars are checked on the Ansible side only, because sb's
-`role:` conditions don't count them.
+role has no appdata folder.
 
 A case's optional `retired:` maps a role to the content of its
 `roles_retired/<role>.yml`, written out in full. Ansible never reads

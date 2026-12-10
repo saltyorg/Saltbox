@@ -5,7 +5,3 @@ instances:
 paths:
   folder: "{name}"
   location: "{appdata}/{folder}"
-sidecars:
-  mongodb:
-    name: "{parent.name}-mongo"
-    location: "{parent.location}/mongodb"

@@ -5,7 +5,3 @@ instances:
 paths:
   folder: "{name}"
   location: "{appdata}/{folder}"
-sidecars:
-  docker_socket_proxy:
-    name: "{parent.name}-docker-socket-proxy"
-    data: false

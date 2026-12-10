@@ -132,6 +132,6 @@ dozzle_role_docker_networks: "{{ docker_networks_common
 dozzle_role_docker_restart_policy: unless-stopped
 
 # Dependencies
-dozzle_role_depends_on: "{{ lookup('role_var', '_docker_socket_proxy_name', role='dozzle') }}"
+dozzle_role_depends_on: "{{ dozzle_name }}-docker-socket-proxy"
 dozzle_role_depends_on_delay: "0"
 dozzle_role_depends_on_healthchecks: "false"

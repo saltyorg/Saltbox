@@ -31,11 +31,6 @@ instances:
 paths:
   folder: "{name}"
   location: "{appdata}/{folder}"
-sidecars:
-  postgres:
-    name: "{parent.name}-postgres"
-    folder: "{parent.name}"
-    location: "{appdata}/{folder}/postgres"
 ```
 
 A role that renamed a variable lists the old names:
@@ -44,8 +39,6 @@ A role that renamed a variable lists the old names:
 renamed_from:
   whisparr_role_paths_folder:
     - {name: "whisparr_paths_folder"}
-  whisparr_role_paths_location:
-    - {name: "whisparr_paths_location", instance: "whisparr"}
 ```
 
 ## Fields
@@ -58,18 +51,12 @@ renamed_from:
 | `paths.folder` | Default of `<role>_role_paths_folder` | required with `paths`, unless `shared_with` |
 | `paths.location` | Default of `<role>_role_paths_location` | required with `paths`, unless `shared_with` |
 | `paths.shared_with` | The role uses another role's folder and location as its own; instead of `folder` and `location` | none |
-| `sidecars.<id>` | A role included as part of this one; `<id>` is this role's name for it | none |
-| `sidecars.<id>.role` | The role included | `<id>` |
-| `sidecars.<id>.name` | Default of `<role>_role_<id>_name` | `"{parent.name}-<id>"` |
-| `sidecars.<id>.folder` | Default of `<role>_role_<id>_paths_folder` | none: no such key |
-| `sidecars.<id>.location` | Default of `<role>_role_<id>_paths_location` | none: no such key |
-| `sidecars.<id>.data` | `false`: the sidecar has no appdata folder and no paths keys | has data |
-| `renamed_from.<key>` | Exact old names of this role's variable `<key>`, each `{name: "<old>"}` or `{name: "<old>", instance: "<instance>"}` | none |
+| `renamed_from.<key>` | Exact old names of this role's variable `<key>`, each `{name: "<old>"}` | none |
 | `retired` | Date the role was removed, `"YYYY-MM-DD"` | only in `roles_retired/` |
 
-A role without `paths` has no appdata folder. A sidecar gets a paths key for
-each of `folder` and `location` it declares, and none for one it leaves out.
-`data: false` states that it has neither.
+A role without `paths` has no appdata folder. The roles a role includes as
+part of itself, such as a database, are not described here: their keys stay
+in the including role's `defaults/main.yml`.
 
 ## Rules the JSON Schema doesn't state
 
@@ -79,29 +66,21 @@ each of `folder` and `location` it declares, and none for one it leaves out.
 - Placeholders are the only braces allowed. `{{`, `{%` and `{#` never appear.
 - After each placeholder is taken as one path component, a template has no
   empty, `.` or `..` component.
-- A `folder` is relative: it doesn't start with `/`. A role's uses only
-  `{name}`, and a sidecar's only `{parent.name}` and `{parent.folder}`, plus
-  literal text.
-- A `location` is absolute: it starts with `{appdata}` or `{parent.location}`,
-  followed by `/` and more components or by nothing (`{parent.location}`
-  only). It may use `{folder}` when the same `paths` or sidecar declares a
-  folder.
-- A sidecar `name` uses only `{parent.name}` and literal text, without `/`.
-- `{name}` appears only in a role's `paths`, and `{parent.*}` placeholders
-  only in sidecars.
+- A `folder` is relative: it doesn't start with `/`. It uses only `{name}`
+  and literal text.
+- A `location` is absolute: it starts with `{appdata}`, followed by `/` and
+  more components. It may also use `{name}` and `{folder}`.
 - `paths.shared_with` names a role whose metadata has `instances.single` and
   its own `folder` and `location`, not another `shared_with`.
-- A sidecar's `role` names a role with metadata. Its `instances` decide which
-  key the include passes: `<role>_instances` for `multi`, `<role>_name` for
-  `single`.
 - A `renamed_from` key starts with `<role>_` and is either a variable the
   metadata owns or a variable defined in the role's `defaults/main.yml`. Old
   names are exact names, never patterns, and no file may define or reference
-  them. An old name with `instance:` is also that instance's per-instance key:
-  it still works, but only for the instance of that name. Any other old name
-  has no effect, so the plugin publishes them in
+  them. An old name has no effect, so the plugin publishes them in
   `saltbox_role_metadata_renamed_from` (old name to new name), and Saltbox's
   and Sandbox's sanity checks fail while a user still sets one.
+- An old name that is also an instance's per-instance key, such as
+  `whisparr_paths_location` for the instance `whisparr`, is not a rename:
+  it is still that instance's setting, so `renamed_from` doesn't list it.
 - `retired:` appears only in `roles_retired/<role>.yml`, and is then required.
   A role can't be both in `roles/<role>/` and in `roles_retired/<role>.yml`.
 
@@ -110,14 +89,11 @@ each of `folder` and `location` it declares, and none for one it leaves out.
 Each placeholder has one fixed translation. In Ansible the plugin writes the
 template as Jinja; sb substitutes the same values itself.
 
-| Placeholder | In a role's `paths` | In sidecar `<id>` of role `R` |
-| --- | --- | --- |
-| `{appdata}` | `{{ server_appdata_path }}` | `{{ server_appdata_path }}` |
-| `{name}` | `{{ R_name }}`, the instance | not allowed |
-| `{folder}` | `{{ R_role_paths_folder }}` | `{{ lookup('role_var', '_<id>_paths_folder', role='R') }}` |
-| `{parent.name}` | not allowed | `{{ R_name }}` |
-| `{parent.folder}` | not allowed | `{{ lookup('role_var', '_paths_folder', role='R') }}` |
-| `{parent.location}` | not allowed | `{{ lookup('role_var', '_paths_location', role='R') }}` |
+| Placeholder | In the `paths` of role `R` |
+| --- | --- |
+| `{appdata}` | `{{ server_appdata_path }}` |
+| `{name}` | `{{ R_name }}`, the instance |
+| `{folder}` | `{{ R_role_paths_folder }}` |
 
 `shared_with: O` gives `R_role_paths_folder` the value
 `{{ lookup('role_var', '_paths_folder', role='O') }}` and `R_role_paths_location`
@@ -128,14 +104,13 @@ the value `{{ lookup('role_var', '_paths_location', role='O') }}`, so both follo
 
 The plugin sets these as variables of the `all` group of Saltbox's inventory.
 No role defaults, `vars/`, `group_vars` or config defaults file defines them,
-and no task sets them, apart from the instance loop and sidecar includes below.
+and no task sets them, apart from the instance loop below.
 
 | Owner | Variables |
 | --- | --- |
 | Role `R`, `multi` | `R_instances`. `R_name` is set only by the instance loop |
 | Role `R`, `single` | `R_name` |
 | Role `R` with `paths` | `R_role_paths_folder`, `R_role_paths_location` |
-| Sidecar `<id>` of `R` | `R_role_<id>_name`, and `R_role_<id>_paths_folder` and `R_role_<id>_paths_location` where it has them |
 | `renamed_from` | every old name, which nothing may define or reference |
 
 Derived keys, such as `R_role_paths_folders_list` and
@@ -173,9 +148,6 @@ The suffixes the metadata owns resolve like this, for instance `I` of role `R`:
 | --- | --- |
 | Location | `I_paths_location`, its `_` form, `R_role_paths_location` |
 | Folder | `I_paths_folder`, its `_` form, `R_role_paths_folder` |
-| Sidecar `<id>` name | `I_<id>_name`, its `_` form, `R_role_<id>_name` |
-| Sidecar `<id>` folder | `I_<id>_paths_folder`, its `_` form, `R_role_<id>_paths_folder` |
-| Sidecar `<id>` location | `I_<id>_paths_location`, its `_` form, `R_role_<id>_paths_location` |
 
 A location never consults `I_paths_folder`: the default location's `{folder}`
 is `R_role_paths_folder`, templated with `R_name` set to `I`. So a
@@ -186,26 +158,10 @@ Each variable takes its value from the highest-precedence source that defines
 it: `localhost.yml` (host variables), then `inventories/group_vars/all.yml`,
 then the plugin's metadata variables, then the role's defaults.
 
-## The instance loop and sidecar includes
+## The instance loop
 
 A multi-instance role loops over its instances with `with_items` or `loop:`,
 with any `loop_var`, and sets only `R_name` to the loop variable.
-
-A sidecar include passes the parent's keys through `role_var`, exactly:
-
-```yaml
-- name: Import Postgres Role
-  ansible.builtin.include_role:
-    name: postgres
-  vars:
-    postgres_instances: ["{{ lookup('role_var', '_postgres_name', role='immich') }}"]
-    postgres_role_paths_folder: "{{ lookup('role_var', '_postgres_paths_folder', role='immich') }}"
-    postgres_role_paths_location: "{{ lookup('role_var', '_postgres_paths_location', role='immich') }}"
-```
-
-A `single` sidecar role takes `<role>_name` instead of `<role>_instances`. A
-sidecar without a folder or location passes no key for it. Other variables in
-the same `vars`, such as image tags, are unaffected.
 
 ## Lookup order and retired roles
 

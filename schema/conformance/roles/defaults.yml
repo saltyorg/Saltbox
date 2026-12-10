@@ -5,24 +5,15 @@ expect:
   arcane:
     instances:
       arcane: "/opt/arcane"
-    sidecars:
-      postgres:
-        arcane-postgres: "/opt/arcane/postgres"
   arcane_agent:
     instances:
       arcane-agent: "/opt/arcane-agent"
   authelia:
     instances:
       authelia: "/opt/authelia"
-    sidecars:
-      redis:
-        authelia-redis: "/opt/authelia-redis"
   authentik:
     instances:
       authentik: "/opt/authentik"
-    sidecars:
-      postgres:
-        authentik-postgres: "/opt/authentik/postgres"
   autobrr:
     instances:
       autobrr: "/opt/autobrr"
@@ -98,9 +89,6 @@ expect:
   petio:
     instances:
       petio: "/opt/petio"
-    sidecars:
-      mongodb:
-        petio-mongo: "/opt/petio/mongodb"
   plex:
     instances:
       plex: "/opt/plex"

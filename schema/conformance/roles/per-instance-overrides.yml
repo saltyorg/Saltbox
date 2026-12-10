@@ -1,4 +1,4 @@
-# Per-instance location keys, in dash and underscore form, for roles and sidecars.
+# Per-instance location keys, in dash and underscore form.
 ---
 localhost:
   sonarr_instances:
@@ -6,9 +6,7 @@ localhost:
   - "sonarr-4k"
   sonarr_4k_paths_location: "/data/s4k"
   sabnzbd_paths_location: "/data/sab"
-  arcane_postgres_paths_location: "/data/pg"
   petio_paths_location: "/data/petio"
-  authelia_redis_paths_location: "/data/authelia-redis"
   lidarr_instances:
   - "lidarr"
   - "lidarr-flac"
@@ -17,21 +15,12 @@ expect:
   arcane:
     instances:
       arcane: "/opt/arcane"
-    sidecars:
-      postgres:
-        arcane-postgres: "/data/pg"
   authelia:
     instances:
       authelia: "/opt/authelia"
-    sidecars:
-      redis:
-        authelia-redis: "/data/authelia-redis"
   authentik:
     instances:
       authentik: "/opt/authentik"
-    sidecars:
-      postgres:
-        authentik-postgres: "/opt/authentik/postgres"
   lidarr:
     instances:
       lidarr: "/opt/lidarr"
@@ -39,9 +28,6 @@ expect:
   petio:
     instances:
       petio: "/data/petio"
-    sidecars:
-      mongodb:
-        petio-mongo: "/data/petio/mongodb"
   sabnzbd:
     instances:
       sabnzbd: "/data/sab"

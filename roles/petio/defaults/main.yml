@@ -11,6 +11,7 @@
 # Settings
 ################################
 
+petio_role_mongodb_name: "{{ petio_name }}-mongo"
 petio_role_mongodb_version: "4.4"
 
 ################################

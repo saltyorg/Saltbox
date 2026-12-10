@@ -17,21 +17,12 @@ expect:
   arcane:
     instances:
       arcane: "/mnt/local/opt/apps/arcane"
-    sidecars:
-      postgres:
-        arcane-postgres: "/mnt/local/opt/apps/arcane/postgres"
   authelia:
     instances:
       authelia: "/mnt/local/opt/authelia"
-    sidecars:
-      redis:
-        authelia-redis: "/data/redis"
   authentik:
     instances:
       authentik: "/data/authentik"
-    sidecars:
-      postgres:
-        authentik-postgres: "/mnt/local/opt/authentik/postgres"
   grafana:
     instances:
       grafana: "/data/grafana"
@@ -44,9 +35,6 @@ expect:
   petio:
     instances:
       petio: "/mnt/local/opt/petio"
-    sidecars:
-      mongodb:
-        petio-mongo: "/mnt/local/opt/petio/mongodb"
   postgres:
     instances:
       postgres: "/mnt/local/opt/pg"
