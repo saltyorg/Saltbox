@@ -78,9 +78,10 @@ in the including role's `defaults/main.yml`.
   them. An old name has no effect, so the plugin publishes them in
   `saltbox_role_metadata_renamed_from` (old name to new name), and Saltbox's
   and Sandbox's sanity checks fail while a user still sets one.
-- An old name that is also an instance's per-instance key, such as
-  `whisparr_paths_location` for the instance `whisparr`, is not a rename:
-  it is still that instance's setting, so `renamed_from` doesn't list it.
+- A name that the role's `role_var` lookups read as a per-instance key, such
+  as `whisparr_paths_location` for the instance `whisparr`, is not a rename,
+  and `renamed_from` doesn't list it. A name of the same form that no lookup
+  reads, such as `whisparr_paths_folder`, has no effect and is listed.
 - `retired:` appears only in `roles_retired/<role>.yml`, and is then required.
   A role can't be both in `roles/<role>/` and in `roles_retired/<role>.yml`.
 
