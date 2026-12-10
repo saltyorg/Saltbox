@@ -1,6 +1,5 @@
-# whisparr_paths_location, renamed to whisparr_role_paths_location, still works as the
-# per-instance key of the instance named whisparr, and moves only that instance. Before the
-# rename it moved every instance; sb's validate-config reports it.
+# whisparr_paths_location is the per-instance key of the instance named whisparr, so it moves
+# only that instance. It used to move every instance.
 ---
 localhost:
   whisparr_instances:
