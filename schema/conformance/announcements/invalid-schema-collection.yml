@@ -1,0 +1,10 @@
+# The version is a number, not a collection.
+---
+file: |
+  schema: [1]
+  announcements:
+    - date: "2027-04-12"
+      title: "Version in a list"
+      message: "Text."
+expect:
+  - {code: ANN-F011}

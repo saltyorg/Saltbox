@@ -1,0 +1,12 @@
+# Keys the contract doesn't define at the top level, or in migration, are ignored, as
+# sb-go reads the file. (An unknown entry key is ANN-E004: invalid-unknown-key.yml.)
+---
+file: |
+  generator: "example"
+  announcements:
+    - date: "2027-06-10"
+      title: "An extra key"
+      message: "Text."
+      migration:
+        note: "ignored"
+expect: []

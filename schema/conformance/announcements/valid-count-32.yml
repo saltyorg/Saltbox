@@ -1,0 +1,114 @@
+# The condition limit: at most 32 per entry, each any, all and not counted as well as
+# its members. Each entry here has exactly 32.
+---
+file: |
+  announcements:
+    - date: "2027-03-01"
+      title: "32 conditions"
+      message: "Text."
+      conditions:
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+    - date: "2027-03-02"
+      title: "One any with 31 members"
+      message: "Text."
+      conditions:
+        - any:
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+    - date: "2027-03-03"
+      title: "16 nots"
+      message: "Text."
+      conditions:
+        - not:
+            folder: "/srv/example"
+        - not:
+            folder: "/srv/example"
+        - not:
+            folder: "/srv/example"
+        - not:
+            folder: "/srv/example"
+        - not:
+            folder: "/srv/example"
+        - not:
+            folder: "/srv/example"
+        - not:
+            folder: "/srv/example"
+        - not:
+            folder: "/srv/example"
+        - not:
+            folder: "/srv/example"
+        - not:
+            folder: "/srv/example"
+        - not:
+            folder: "/srv/example"
+        - not:
+            folder: "/srv/example"
+        - not:
+            folder: "/srv/example"
+        - not:
+            folder: "/srv/example"
+        - not:
+            folder: "/srv/example"
+        - not:
+            folder: "/srv/example"
+expect: []

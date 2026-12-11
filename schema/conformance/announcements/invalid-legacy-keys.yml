@@ -1,0 +1,18 @@
+# required_folder and required_file are read only by sb-go: each one with a value is an
+# error, with or without conditions beside it.
+---
+file: |
+  announcements:
+    - date: "2027-04-16"
+      title: "Legacy folder"
+      message: "Text."
+      required_folder: "/opt/example"
+    - date: "2027-04-17"
+      title: "Legacy file beside conditions"
+      message: "Text."
+      required_file: "/opt/example/config.xml"
+      conditions:
+        - file: "{appdata}/example/config.xml"
+expect:
+  - {code: ANN-E010, entry: 1, at: required_folder}
+  - {code: ANN-E010, entry: 2, at: required_file}

@@ -1,0 +1,22 @@
+# A field of the wrong YAML type fails the whole file; every such field is reported.
+---
+file: |
+  announcements:
+    - date: ["2027-04-06"]
+      title: "Date as a list"
+      message: "Text."
+    - "an entry that is text"
+    - date: "2027-04-07"
+      title: "Migration as text"
+      message: "Text."
+      migration: "example"
+    - date: "2027-04-08"
+      title: "Required isn't a bool"
+      message: "Text."
+      migration:
+        required: "sometimes"
+expect:
+  - {code: ANN-F004, at: "announcements[0].date"}
+  - {code: ANN-F004, at: "announcements[1]"}
+  - {code: ANN-F004, at: "announcements[2].migration"}
+  - {code: ANN-F004, at: "announcements[3].migration.required"}

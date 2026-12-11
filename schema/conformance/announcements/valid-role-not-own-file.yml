@@ -1,0 +1,13 @@
+# The role rule runs only on a checkout's own file: a file elsewhere names roles nothing
+# has without a problem.
+---
+own: false
+file: |
+  announcements:
+    - date: "2027-06-06"
+      title: "A role nowhere, elsewhere"
+      message: "Text."
+      conditions:
+        - role: plex
+        - folder: "{role:plex}/config"
+expect: []

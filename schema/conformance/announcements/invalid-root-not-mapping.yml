@@ -1,0 +1,8 @@
+# The file's root is a mapping of keys.
+---
+file: |
+  - date: "2027-04-05"
+    title: "A list at the root"
+    message: "Text."
+expect:
+  - {code: ANN-F003}

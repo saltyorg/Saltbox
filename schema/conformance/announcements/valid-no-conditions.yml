@@ -1,0 +1,35 @@
+# Entries without a gate: no conditions key, a null one, and an empty list (which
+# holds). Legacy keys that are null or empty aren't reported. A migration that isn't
+# required needs no tag, and a tag that can't be checked against the repository's tags
+# is a note, not a problem.
+---
+file: |
+  announcements:
+    - date: "2027-02-01"
+      title: "No conditions"
+      message: "Text."
+    - date: "2027-02-02"
+      title: "Null conditions"
+      message: "Text."
+      conditions:
+    - date: "2027-02-03"
+      title: "Empty conditions"
+      message: "Text."
+      conditions: []
+    - date: "2027-02-04"
+      title: "Empty legacy keys"
+      message: "Text."
+      required_folder: ""
+      required_file: ~
+    - date: "2027-02-05"
+      title: "Optional migration"
+      message: "Text."
+      migration:
+        required: false
+    - date: "2027-02-06"
+      title: "Migration with a tag"
+      message: "Text."
+      migration:
+        required: true
+        tag: "example"
+expect: []

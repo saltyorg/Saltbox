@@ -1,0 +1,178 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/saltyorg/Saltbox/master/schema/announcements.v1.schema.json",
+  "title": "Saltbox announcements file, conditions contract version 1",
+  "description": "Structure of announcements.yml in Saltbox and Sandbox with schema: 1 or no schema: key. This file is frozen: a change is a new contract version in a new file. Rules a JSON Schema cannot state (YAML 1.1 scalar typing, byte lengths, regex compilation, the condition count, the metacharacter hint, role metadata, Markdown, duplicate entries) are in announcements.v1.md.",
+  "type": ["object", "null"],
+  "properties": {
+    "schema": {
+      "description": "The conditions contract version the file follows. Absent or null means 1.",
+      "type": ["integer", "null"],
+      "enum": [1, null]
+    },
+    "announcements": {
+      "description": "The entries. Absent or null means none.",
+      "type": ["array", "null"],
+      "items": { "$ref": "#/$defs/entry" }
+    }
+  },
+  "$defs": {
+    "entry": {
+      "description": "An entry. A key not listed here is a problem (ANN-E004); sb ignores it at run time, as sb-go does.",
+      "type": "object",
+      "required": ["date", "title", "message"],
+      "additionalProperties": false,
+      "properties": {
+        "date": {
+          "description": "The entry's date, YYYY-MM-DD, a real calendar date. With title, it identifies the entry.",
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "format": "date"
+        },
+        "title": {
+          "description": "The entry's title, not blank.",
+          "$ref": "#/$defs/text"
+        },
+        "message": {
+          "description": "The entry's text in Markdown, not blank.",
+          "$ref": "#/$defs/text"
+        },
+        "migration": {
+          "description": "A migration the entry asks for.",
+          "type": ["object", "null"],
+          "properties": {
+            "required": {
+              "description": "Whether the migration must run.",
+              "type": ["boolean", "null"]
+            },
+            "tag": {
+              "description": "The tag to run, bare (without Sandbox's sandbox- prefix).",
+              "type": ["string", "null"]
+            }
+          },
+          "if": {
+            "properties": { "required": { "const": true } },
+            "required": ["required"]
+          },
+          "then": {
+            "required": ["tag"],
+            "properties": { "tag": { "$ref": "#/$defs/text" } }
+          }
+        },
+        "required_folder": {
+          "description": "Legacy key, read only by sb-go. Not allowed with a value; use conditions.",
+          "enum": [null, ""]
+        },
+        "required_file": {
+          "description": "Legacy key, read only by sb-go. Not allowed with a value; use conditions.",
+          "enum": [null, ""]
+        },
+        "conditions": {
+          "description": "Conditions that must all hold for the entry to be shown. Null means none; an empty list holds.",
+          "type": ["array", "null"],
+          "items": { "$ref": "#/$defs/condition_1" }
+        }
+      }
+    },
+    "text": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "condition_1": {
+      "description": "A condition at depth 1: an item of conditions.",
+      "anyOf": [
+        { "$ref": "#/$defs/leaf" },
+        {
+          "$ref": "#/$defs/one_kind",
+          "properties": {
+            "any": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/condition_2" } },
+            "all": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/condition_2" } },
+            "not": { "$ref": "#/$defs/condition_2" }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "condition_2": {
+      "anyOf": [
+        { "$ref": "#/$defs/leaf" },
+        {
+          "$ref": "#/$defs/one_kind",
+          "properties": {
+            "any": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/condition_3" } },
+            "all": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/condition_3" } },
+            "not": { "$ref": "#/$defs/condition_3" }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "condition_3": {
+      "anyOf": [
+        { "$ref": "#/$defs/leaf" },
+        {
+          "$ref": "#/$defs/one_kind",
+          "properties": {
+            "any": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/condition_4" } },
+            "all": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/condition_4" } },
+            "not": { "$ref": "#/$defs/condition_4" }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "condition_4": {
+      "description": "A condition at depth 4, the deepest: any, all and not would put their members at depth 5.",
+      "$ref": "#/$defs/leaf"
+    },
+    "one_kind": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 1
+    },
+    "leaf": {
+      "$ref": "#/$defs/one_kind",
+      "properties": {
+        "folder": {
+          "description": "Holds when the path, or any of its expansions, is a directory, links followed.",
+          "$ref": "#/$defs/path"
+        },
+        "file": {
+          "description": "Holds when the path, or any of its expansions, exists and is not a directory.",
+          "$ref": "#/$defs/path"
+        },
+        "folder_match": {
+          "description": "Holds when some path matching the pattern is a directory.",
+          "$ref": "#/$defs/path"
+        },
+        "file_match": {
+          "description": "Holds when some path matching the pattern exists and is not a directory.",
+          "$ref": "#/$defs/path"
+        },
+        "role": {
+          "description": "Holds when {role:<name>} is a directory for at least one configured instance.",
+          "$ref": "#/$defs/role_name"
+        }
+      },
+      "additionalProperties": false
+    },
+    "path": {
+      "description": "An absolute path, or one whose whole first component is {appdata} or {role:<name>}. No empty, . or .. component; no placeholder anywhere else. For a pattern, every component after the placeholder is a regex (announcements.v1.md). Lengths are in bytes in the contract; this schema counts characters, which agree for ASCII.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096,
+      "pattern": "^(?:/|\\{appdata\\}(?:/|$)|\\{role:[a-z][a-z0-9_]*\\}(?:/|$))",
+      "allOf": [
+        { "not": { "pattern": "//|/$" } },
+        { "not": { "pattern": "(?:^|/)\\.{1,2}(?:/|$)" } },
+        { "not": { "pattern": "[^/]{256}" } },
+        { "not": { "pattern": "^[\\s\\S]+\\{[a-z_]+(?::[^}]*)?\\}" } }
+      ]
+    },
+    "role_name": {
+      "description": "A role's name as role metadata schema 1 names roles.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    }
+  }
+}

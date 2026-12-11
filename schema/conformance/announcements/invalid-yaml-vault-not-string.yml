@@ -1,0 +1,12 @@
+# !vault takes only a value YAML 1.1 reads as a string: on 5, Ansible's YAML
+# loader refuses it, and the whole file fails.
+---
+file: |
+  announcements:
+    - date: "2027-04-05"
+      title: "A vault number"
+      message: "Text."
+      conditions:
+        - folder: !vault 5
+expect:
+  - {code: ANN-F004}

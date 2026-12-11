@@ -1,0 +1,12 @@
+# A tagged value that doesn't fit its tag, as Ansible's YAML loader reads it,
+# fails the whole file; the problem names no YAML path.
+---
+file: |
+  announcements:
+    - date: "2027-04-03"
+      title: "An int that isn't one"
+      message: "Text."
+      conditions:
+        - folder: !!int abc
+expect:
+  - {code: ANN-F004}

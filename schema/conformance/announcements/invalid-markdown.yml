@@ -1,0 +1,16 @@
+# Markdown sb can't show as meant: HTML, inline or as a block, and a reference link to a
+# label the message doesn't define. HTML in a code span is code, and a shortcut [label]
+# alone is prose.
+---
+file: |
+  announcements:
+    - date: "2027-04-18"
+      title: "Inline HTML"
+      message: "Read <b>this</b>, not `<i>this</i>` or [this]."
+    - date: "2027-04-19"
+      title: "Undefined reference"
+      message: "See [the guide][guide]."
+expect:
+  - {code: ANN-E020, entry: 1}
+  - {code: ANN-E020, entry: 1}
+  - {code: ANN-E021, entry: 2}

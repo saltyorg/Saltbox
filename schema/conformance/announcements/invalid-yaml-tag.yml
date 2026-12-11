@@ -1,0 +1,11 @@
+# A tag Ansible's YAML loader has no constructor for fails the whole file.
+---
+file: |
+  announcements:
+    - date: "2027-04-01"
+      title: "Custom tag"
+      message: "Text."
+      conditions:
+        - folder: !example "/srv/example"
+expect:
+  - {code: ANN-F001}

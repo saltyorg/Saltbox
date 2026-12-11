@@ -1,0 +1,36 @@
+# A value is a string: quoted, or plain text YAML 1.1 doesn't read as a number, a bool,
+# null or a timestamp.
+---
+file: |
+  announcements:
+    - date: "2027-05-01"
+      title: "number"
+      message: "Text."
+      conditions:
+        - folder: 123
+    - date: "2027-05-02"
+      title: "list"
+      message: "Text."
+      conditions:
+        - folder: ["/srv/example"]
+    - date: "2027-05-03"
+      title: "bool"
+      message: "Text."
+      conditions:
+        - role: true
+    - date: "2027-05-04"
+      title: "timestamp"
+      message: "Text."
+      conditions:
+        - folder: 2027-01-10
+    - date: "2027-05-05"
+      title: "float"
+      message: "Text."
+      conditions:
+        - role: 1.5
+expect:
+  - {code: ANN-C010, entry: 1, at: "conditions[0].folder"}
+  - {code: ANN-C010, entry: 2, at: "conditions[0].folder"}
+  - {code: ANN-C010, entry: 3, at: "conditions[0].role"}
+  - {code: ANN-C010, entry: 4, at: "conditions[0].folder"}
+  - {code: ANN-C010, entry: 5, at: "conditions[0].role"}

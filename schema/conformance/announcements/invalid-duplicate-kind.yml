@@ -1,0 +1,12 @@
+# The same kind twice in one condition is a duplicate key: the whole file fails, not
+# only the entry (two different kinds are ANN-C003).
+---
+file: |
+  announcements:
+    - date: "2027-04-04"
+      title: "Duplicate kind"
+      message: "Text."
+      conditions:
+        - {folder: "/srv/example", folder: "/srv/sonarr-uhd"}
+expect:
+  - {code: ANN-F002, at: "announcements[0].conditions[0].folder"}

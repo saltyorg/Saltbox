@@ -1,0 +1,47 @@
+# Each role a role condition or a {role:...} path names has metadata sb can read, in
+# Saltbox's roles/, resources/roles/ or roles_retired/, for Saltbox's own file. Not: a
+# role only Sandbox has, a role nowhere, a role folder without a metadata file, metadata
+# of a schema version sb doesn't read. A literal pattern on a role gets both problems.
+---
+roles:
+  saltbox:
+    sonarr: {schema: 1, instances: {multi: ["sonarr"]}}
+    bare: null
+    later: {schema: 2, instances: {single: "later"}}
+  saltbox_resources:
+    example: {schema: 1, instances: {single: "example"}}
+  saltbox_retired:
+    delugevpn: {schema: 1, retired: "2027-01-05", instances: {single: "delugevpn"}}
+  sandbox:
+    lumen: {schema: 1, instances: {multi: ["lumen"]}}
+file: |
+  announcements:
+    - date: "2027-06-01"
+      title: "Known roles"
+      message: "Text."
+      conditions:
+        - role: sonarr
+        - role: example
+        - folder: "{role:delugevpn}/config"
+    - date: "2027-06-02"
+      title: "Unknown roles"
+      message: "Text."
+      conditions:
+        - any:
+            - role: lumen
+            - not:
+                folder: "{role:plex}/config"
+            - role: bare
+            - file_match: "{role:later}/.*\\.xml"
+    - date: "2027-06-03"
+      title: "Literal pattern on an unknown role"
+      message: "Text."
+      conditions:
+        - folder_match: "{role:plex}"
+expect:
+  - {code: ANN-C050, entry: 2, at: "conditions[0].any[0].role"}
+  - {code: ANN-C050, entry: 2, at: "conditions[0].any[1].not.folder"}
+  - {code: ANN-C050, entry: 2, at: "conditions[0].any[2].role"}
+  - {code: ANN-C050, entry: 2, at: "conditions[0].any[3].file_match"}
+  - {code: ANN-C040, entry: 3, at: "conditions[0].folder_match"}
+  - {code: ANN-C050, entry: 3, at: "conditions[0].folder_match"}

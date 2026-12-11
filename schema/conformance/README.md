@@ -107,3 +107,81 @@ Ansible's and sb's results under `ansible` and `sb`.
 A change to role metadata, the plugin, `role_var` or variable precedence must
 keep every case passing. A case's expected values change only together with a
 deliberate change of behaviour, such as a renamed variable, in the same commit.
+
+## Announcements conformance corpus
+
+The corpus in `announcements/` is the contract between the announcements
+format and its reader, sb's `sb announcements check`: each case is an invented
+announcements file and the problems `check` must report for it, by problem
+code. `../announcements.v1.md` defines the format, the codes and the case
+format ("The conformance corpus"); `../announcements.v1.schema.json` states the
+rules a JSON Schema can.
+
+### Cases
+
+Each file in `announcements/` is one case. All values in it are invented, and
+the `invalid-*` cases are invalid on purpose.
+
+```yaml
+# What the case covers.
+---
+repo: sandbox           # optional: saltbox (the default) or sandbox
+own: true               # optional: the file is that repository's own announcements.yml
+roles:                  # optional: role metadata in the case's throwaway tree
+  sandbox:
+    lumen: {schema: 1, instances: {multi: ["lumen"]}}
+file: |                 # the announcements file, as text
+  announcements:
+    - date: "2027-06-05"
+      title: "A role nowhere"
+      message: "Text."
+      conditions:
+        - role: plex
+expect:                 # every problem check reports; [] for none
+  - {code: ANN-C050, entry: 1, at: "conditions[0].role"}
+```
+
+A case's role metadata lives only in the case and its throwaway tree, never
+in `roles/` or `roles_retired/`, so neither Ansible, nor `run.py`'s schema
+check, nor saltbox-lint reads it.
+
+### Running it
+
+```sh
+.venv/bin/python schema/conformance/run_announcements.py
+```
+
+The runner loads each case's file with PyYAML's `SafeLoader` and checks it
+against the JSON Schema, which must reject it exactly when an expected problem
+is one the schema states.
+
+`--sb` also checks each case through sb: it builds a throwaway Saltbox tree
+with the case's roles and file, runs `sb announcements check <file> --repo
+<repo>` there with `SB_SALTBOX_DIR`, `SB_CONFIG` and `SB_LOG_DIR` (unless it
+is set) pointing into the tree, and compares each problem's code, entry and
+place, the count and the exit status with the case. `--sb-binary` names sb
+(default: `sb` on `PATH`); a relative path is taken from the current
+directory.
+
+```sh
+sudo .venv/bin/python schema/conformance/run_announcements.py --sb \
+  --sb-binary "$(command -v sb)"
+```
+
+sb's half needs the first sb release after 1.0.0-rc.4, the one with the
+problem codes and `sb announcements resolve`. When sb isn't found, or has no
+`announcements resolve --json` (sb-go, or an older sb), sb's half skips every
+case with one line saying why, and the run passes or fails on the schema half
+alone. An expected problem the schema doesn't state is checked by sb's half
+only.
+
+sb's half runs as root, so run the runner under `sudo` or as root: as another
+user, sb relaunches itself through sudo, which keeps none of the `SB_`
+variables, so it would read the host's checkouts. With a capable sb and
+another user, the runner stops with exit 2 before any case runs.
+
+### Changing the corpus
+
+A change to `check`, or to the contract, must keep every case passing. A
+case's expected problems change only together with a deliberate change of
+behaviour, which for a published version means a new version.

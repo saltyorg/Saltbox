@@ -1,0 +1,11 @@
+# An unquoted date YAML 1.1 reads as a timestamp must exist: Ansible's YAML
+# loader can't construct 2027-02-30, so the whole file fails. Quoted, a date
+# is text, and a date that doesn't exist is ANN-E002.
+---
+file: |
+  announcements:
+    - date: 2027-02-30
+      title: "An impossible date"
+      message: "Text."
+expect:
+  - {code: ANN-F004}

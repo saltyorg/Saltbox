@@ -1,0 +1,19 @@
+# An entry key the contract doesn't define is a problem, named once each, in the file's
+# order: here the typo condition: for conditions:, so the entry has no conditions.
+# Keys at the top level and in migration are ignored. sb ignores an unknown entry key
+# at run time, as sb-go does.
+---
+file: |
+  generator: "example"
+  announcements:
+    - date: "2027-06-11"
+      title: "A typo"
+      message: "Text."
+      condition:
+        - folder: "/srv/example"
+      level: "info"
+      migration:
+        note: "ignored"
+expect:
+  - {code: ANN-E004, entry: 1, at: condition}
+  - {code: ANN-E004, entry: 1, at: level}

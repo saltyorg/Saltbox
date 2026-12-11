@@ -1,0 +1,11 @@
+# A file that names version 1 of the contract.
+---
+file: |
+  schema: 1
+  announcements:
+    - date: "2027-02-10"
+      title: "Version 1"
+      message: "Text."
+      conditions:
+        - folder: "/srv/example"
+expect: []

@@ -1,0 +1,39 @@
+# A pattern with no metacharacters says the same as folder or file, which check asks
+# for instead. -, #, &, ~, ], } and non-ASCII letters are plain; an escape is not.
+---
+file: |
+  announcements:
+    - date: "2027-05-01"
+      title: "folder_match without a regex"
+      message: "Text."
+      conditions:
+        - folder_match: "{appdata}/sonarr-uhd"
+    - date: "2027-05-02"
+      title: "file_match without a regex"
+      message: "Text."
+      conditions:
+        - not:
+            any:
+              - file_match: "/srv/a/b"
+              - file_match: "/srv/a+"
+    - date: "2027-05-03"
+      title: "placeholder alone"
+      message: "Text."
+      conditions:
+        - folder_match: "{appdata}"
+    - date: "2027-05-04"
+      title: "plain punctuation"
+      message: "Text."
+      conditions:
+        - folder_match: "/srv/a#b&c~d]e}f"
+    - date: "2027-05-05"
+      title: "non-ASCII letter"
+      message: "Text."
+      conditions:
+        - file_match: "/srv/café"
+expect:
+  - {code: ANN-C040, entry: 1, at: "conditions[0].folder_match"}
+  - {code: ANN-C040, entry: 2, at: "conditions[0].not.any[0].file_match"}
+  - {code: ANN-C040, entry: 3, at: "conditions[0].folder_match"}
+  - {code: ANN-C040, entry: 4, at: "conditions[0].folder_match"}
+  - {code: ANN-C040, entry: 5, at: "conditions[0].file_match"}

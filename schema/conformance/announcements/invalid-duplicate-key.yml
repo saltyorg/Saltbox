@@ -1,0 +1,10 @@
+# A duplicate key fails the whole file, wherever it is (Ansible's loader refuses it).
+---
+file: |
+  announcements:
+    - date: "2027-04-02"
+      date: "2027-04-03"
+      title: "Duplicate date"
+      message: "Text."
+expect:
+  - {code: ANN-F002, at: "announcements[0].date"}
