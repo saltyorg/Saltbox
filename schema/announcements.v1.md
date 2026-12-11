@@ -82,7 +82,7 @@ announcements:
 | `announcements` | The entries, a list | none |
 | `date` | The entry's date, `"YYYY-MM-DD"`, a real calendar date. With `title` it identifies the entry, so no two entries share both | required |
 | `title` | The entry's title | required |
-| `message` | The entry's text, in Markdown | required |
+| `message` | The entry's text, in Markdown ("Markdown" below) | required |
 | `migration.required` | Whether the entry's migration must run | `false` |
 | `migration.tag` | The tag the migration runs, bare: without Sandbox's `sandbox-` prefix | none; required when `required` is true |
 | `conditions` | Conditions that must all hold for the entry to be shown | none: the entry is shown to everyone |
@@ -131,6 +131,28 @@ also not a date (`ANN-E002`).
   `0o17`, though YAML 1.2 readers read both as numbers. A tagged value is
   what its tag says. Write every condition value in double quotes, so YAML
   1.1 and 1.2 readers read it alike.
+
+## Markdown
+
+`message` is Markdown as sb's announcement viewer reads it: CommonMark as
+pulldown-cmark 0.13 parses it, with these extensions on: tables, footnotes,
+strikethrough, task lists, definition lists, math (`$…$` and `$$…$$`),
+superscript and subscript, heading attributes, YAML-style metadata blocks,
+and GitHub's blockquote alerts (`> [!NOTE]`). A bare URL isn't a link. Two
+rules read it:
+
+- **HTML (`ANN-E020`):** each HTML block is one problem, and so is each
+  inline HTML tag, comment, processing instruction, declaration or CDATA
+  section, in a table cell as anywhere else. An autolink (`<https://…>`,
+  `<name@example.com>`), an entity or character reference (`&lt;`, `&#60;`),
+  and anything inside a code span, code block or math isn't HTML.
+- **Undefined references (`ANN-E021`):** each full (`[text][label]`) or
+  collapsed (`[label][]`) reference link or image whose label the message
+  doesn't define is one problem. A shortcut (`[label]` alone) isn't one: it
+  is prose as often as a link. Labels match as CommonMark matches them:
+  after Unicode case folding (`[STRASSE]` matches `[straße]`), with each
+  run of whitespace collapsed to one space. A footnote reference
+  (`[^label]`) isn't a link, defined or not.
 
 ## Conditions
 
@@ -314,7 +336,7 @@ own wording, which may change; match problems by code.
 | `ANN-E004` | unknown-key | An entry has a key that isn't one of its fields, `required_folder` or `required_file`, a merge key (`<<`) included |
 | `ANN-E010` | legacy-key | `required_folder` or `required_file` has a value |
 | `ANN-E020` | message-html | `message` has HTML, which sb shows as text |
-| `ANN-E021` | message-undefined-link | `message` has a reference link (`[text][label]`, `[label][]`) to a label it doesn't define |
+| `ANN-E021` | message-undefined-link | `message` has a reference link or image (`[text][label]`, `[label][]`) to a label it doesn't define |
 | `ANN-E030` | migration-tag-missing | `migration.required` is true and `migration.tag` is missing or blank |
 | `ANN-E031` | migration-tag-unknown | `migration.tag` isn't one of the repository's tags |
 | `ANN-C001` | not-a-list | `conditions`, or the value of `any` or `all`, isn't a list |

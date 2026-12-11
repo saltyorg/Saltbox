@@ -1,0 +1,43 @@
+# Markdown both rules report, in the dialect sb reads: every kind of raw HTML, in a
+# table cell too, and after a bare URL, which isn't a link; collapsed references and
+# image references to a label the message doesn't define.
+---
+file: |
+  announcements:
+    - date: "2027-07-11"
+      title: "Comment"
+      message: "Text <!-- a comment --> more."
+    - date: "2027-07-12"
+      title: "Processing instruction"
+      message: "Text <?php echo 1; ?> more."
+    - date: "2027-07-13"
+      title: "Declaration"
+      message: "Text <!DOCTYPE html> more."
+    - date: "2027-07-14"
+      title: "CDATA"
+      message: "Text <![CDATA[ x ]]> more."
+    - date: "2027-07-15"
+      title: "Table cell"
+      message: |
+        | a | b |
+        | - | - |
+        | <br> | x |
+    - date: "2027-07-16"
+      title: "Bare URL"
+      message: "See https://example.com/<b>x</b> here."
+    - date: "2027-07-17"
+      title: "Collapsed reference"
+      message: "See [nowhere][]."
+    - date: "2027-07-18"
+      title: "Image reference"
+      message: "Look: ![a picture][pic]"
+expect:
+  - {code: ANN-E020, entry: 1}
+  - {code: ANN-E020, entry: 2}
+  - {code: ANN-E020, entry: 3}
+  - {code: ANN-E020, entry: 4}
+  - {code: ANN-E020, entry: 5}
+  - {code: ANN-E020, entry: 6}
+  - {code: ANN-E020, entry: 6}
+  - {code: ANN-E021, entry: 7}
+  - {code: ANN-E021, entry: 8}
