@@ -341,7 +341,7 @@ own wording, which may change; match problems by code.
 
 | Code | Name | Problem |
 | --- | --- | --- |
-| `ANN-F001` | yaml-syntax | The file isn't YAML Ansible's loader accepts, uses a tag it has no constructor for, a `<<` or `=` value's included, or passes one of sb's reader limits (aliases, nesting) |
+| `ANN-F001` | yaml-syntax | The file isn't YAML Ansible's loader accepts, uses a tag it has no constructor for, a `<<` or `=` value's included, or passes one of sb's reader limits (aliases, nesting, flow nesting) |
 | `ANN-F002` | duplicate-key | A mapping has the same key twice, anywhere in the file |
 | `ANN-F003` | root-not-mapping | The file's root isn't a mapping |
 | `ANN-F004` | field-type | `announcements` isn't a list, an entry or `migration` isn't a mapping, a text field is a collection, `migration.required` isn't a bool, or a node the loader doesn't construct (a value that doesn't fit its tag or its YAML 1.1 type, `!vault` on a non-string, a merge of a non-mapping, a bad `!!omap` item) |
