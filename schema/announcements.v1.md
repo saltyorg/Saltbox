@@ -100,17 +100,24 @@ also not a date (`ANN-E002`).
 
 - The file is one YAML document that Ansible's YAML loader accepts: no
   duplicate keys anywhere, including two of the same kind in one condition,
-  and no tags other than the YAML types' tags, `!unsafe` and `!vault`
-  (a merge key's value and an `!!omap` item may carry any: the loader
-  never constructs their own tag).
+  and no tags other than those the loader constructs: the
+  non-specific `!`; `!unsafe`, `!vault` and `!vault-encrypted`; for a
+  scalar, `!!binary`, `!!bool`, `!!float`, `!!int`, `!!null`, `!!str`,
+  `!!timestamp` and `!!python/unicode`; for a list, `!!omap`, `!!pairs` and
+  `!!seq`; for a mapping, `!!map`, `!!python/dict` and `!!set` (a merge
+  key's value and an `!!omap` item may carry any: the loader never
+  constructs their own tag). Any other tag, `!!merge`, `!!value` and other
+  `!!python/…` tags included, is `ANN-F001`.
   Anchors and aliases are allowed. A plain `<<` or `=` value is YAML 1.1's
   merge or value tag, which the loader has no constructor for, and so is
-  one tagged `!`, `!unsafe` or `!vault` in any style, which the loader
-  resolves as if plain (`ANN-F001`; quote it, untagged). Every node must be
-  one the loader constructs (`ANN-F004`): a tagged value must fit its tag
-  (`!!int abc` doesn't); a plain value must fit the type YAML 1.1 gives it
-  (`2027-02-30`, an impossible date, and `0b_` don't; quote them); `!vault`
-  takes only a string; a merge key's value is a mapping or a list of
+  one tagged `!`, `!unsafe`, `!vault` or `!vault-encrypted` in any style,
+  which the loader resolves as if plain (`ANN-F001`; quote it, untagged).
+  Every node must be one the loader constructs (`ANN-F004`): a tagged value
+  must fit its tag (`!!int abc` doesn't), and a tag must be on its kind of
+  node (`!!python/dict` on a list isn't); a plain value must fit the type
+  YAML 1.1 gives it (`2027-02-30`, an impossible date, and `0b_` don't;
+  quote them); `!vault` and `!vault-encrypted` take only a string; a merge
+  key's value is a mapping or a list of
   mappings; an `!!omap` or `!!pairs` item is a mapping of one key. Any of
   these problems, a syntax error, or a field of the wrong type fails the
   whole file (`ANN-F001` to `ANN-F004`).

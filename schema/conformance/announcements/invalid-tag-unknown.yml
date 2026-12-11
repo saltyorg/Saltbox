@@ -1,0 +1,12 @@
+# A tag Ansible's YAML loader has no constructor for, here a Python tag
+# outside the two it registers, fails the whole file.
+---
+file: |
+  announcements:
+    - date: "2027-08-03"
+      title: "A Python string tag"
+      message: "Text."
+      conditions:
+        - folder: !!python/str "/srv/example"
+expect:
+  - {code: ANN-F001}
