@@ -17,9 +17,11 @@ expect:
   arcane:
     instances:
       arcane: "/mnt/local/opt/apps/arcane"
+    sb_unknown: "server_root_path"
   authelia:
     instances:
       authelia: "/mnt/local/opt/authelia"
+    sb_unknown: "server_root_path"
   authentik:
     instances:
       authentik: "/data/authentik"
@@ -29,15 +31,19 @@ expect:
   mongodb:
     instances:
       mongo: "/mnt/local/opt/mongodb-data"
+    sb_unknown: "server_root_path"
   nzbget:
     instances:
       nzbget: "/mnt/local/opt/usenet/nzbget"
+    sb_unknown: "server_root_path"
   petio:
     instances:
       petio: "/mnt/local/opt/petio"
+    sb_unknown: "server_root_path"
   postgres:
     instances:
       postgres: "/mnt/local/opt/pg"
+    sb_unknown: "server_root_path"
   redis:
     instances:
       redis: "/data/redis"
@@ -45,3 +51,4 @@ expect:
     instances:
       sonarr: "/mnt/local/opt/arr/sonarr"
       sonarr4k: "/mnt/local/opt/arr/sonarr4k"
+    sb_unknown: "server_root_path"

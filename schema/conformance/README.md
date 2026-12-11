@@ -37,6 +37,20 @@ Never add a placeholder to a real `roles_retired/`: sb and saltbox-lint would
 treat it as a removed role. A role in both `roles/` and `roles_retired/` is
 invalid, so no case covers that; the schema check reports it.
 
+A role's optional `sb_unknown:` names a variable whose effect sb doesn't
+resolve, such as a `server_root_path` the user sets (sb spec, "unsupported").
+Ansible's half checks the role's `instances` as usual; sb's half requires the
+same instance names, each with an unknown location whose reason names that
+variable:
+
+```yaml
+expect:
+  petio:
+    instances:
+      petio: "/mnt/local/opt/petio"
+    sb_unknown: "server_root_path"
+```
+
 ## Running it
 
 ```sh
@@ -49,8 +63,8 @@ directories, and every `roles_retired/<role>.yml` beside them, against
 inventory for each case with Saltbox's `group_vars`, a copy of the plugin under
 test and the case's `localhost.yml`. `--roles DIR` puts another roles
 directory, such as Sandbox's, before Saltbox's, as a Sandbox run does.
-`--json` prints what Ansible resolved. A relative `--ansible-playbook` path is
-taken from the current directory.
+`--json` prints what Ansible resolved. A relative `--ansible-playbook` or
+`--sb-binary` path is taken from the current directory.
 
 With `config: test`, the plugin also loads every role's defaults, so roles
 outside the play resolve as they would inside it, as for Sandbox and
@@ -58,8 +72,35 @@ saltbox_mod. With `config: saltbox`, the case uses the plugin settings of
 Saltbox's `ansible.cfg`: metadata only (`load_defaults = false`), with
 `saltbox_config` loading the shipped config defaults, as a Saltbox run does.
 
-sb's half (`--sb`) is a stub until `sb announcements resolve --json` (sb spec
-D18) exists; it reports each case as skipped.
+`--sb` also resolves each case through sb, with one
+`sb announcements resolve <role>... --json` (sb spec D18), and compares sb's
+results with the same expected values; `--sb-binary` names sb (default: `sb`
+on `PATH`). It needs the first sb release after 1.0.0-rc.4.
+When sb isn't found, or has no `announcements resolve --json`, sb's half skips
+every case with one line saying why, and the run passes or fails on Ansible's
+half alone.
+
+sb's half runs as root, so CI runs the runner under `sudo` or as root: as
+another user, sb relaunches itself through sudo, which keeps none of the `SB_`
+variables, so it would read the host's checkouts.
+
+```sh
+sudo .venv/bin/python schema/conformance/run.py --sb --sb-binary "$(command -v sb)" \
+  --ansible-playbook .venv/bin/ansible-playbook
+```
+
+Each case gets a throwaway Saltbox root, linked to the tree under test, with the
+case's `localhost.yml` and a `roles_retired/` of its own that holds the tree's
+retired files. `SB_SALTBOX_DIR` and `SB_CONFIG` point sb there, and
+`SB_LOG_DIR`, unless it is set, too. With `config: saltbox`, sb reads the
+shipped config defaults, as the Ansible half does; with `config: test`, none.
+A Sandbox run asks as a Sandbox entry would (`--repo sandbox`), and
+`SB_SANDBOX_DIR` points sb at a throwaway Sandbox checkout of the same kind,
+linked to the `--roles` directory. The case's `retired:` files go in the
+`roles_retired/` of the first roles directory's checkout. An instance whose
+role has no appdata folder counts as `""`; any other answer sb can't give fails
+the case with sb's reason, unless `sb_unknown:` expects it. `--json` then prints
+Ansible's and sb's results under `ansible` and `sb`.
 
 ## Changing the corpus
 

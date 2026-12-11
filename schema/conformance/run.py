@@ -7,8 +7,8 @@ the saltbox_role_defaults plugin and the role_var lookup of the Saltbox tree
 under test, and compares the results with the expected values. It first checks
 every role metadata file, retired ones included, against the JSON Schema.
 
-sb's half of the corpus (sb announcements resolve --json, spec D18) doesn't
-exist yet: see run_sb() below.
+With --sb, it also resolves every case through sb (sb announcements resolve
+--json, spec D18) and compares sb's results with the same expected values.
 """
 
 from __future__ import annotations
@@ -17,9 +17,10 @@ import argparse
 import configparser
 import json
 import os
+import re
 import shutil
 
-# Runs ansible-playbook with a fixed argument list and no shell.
+# Runs ansible-playbook and sb with fixed argument lists and no shell.
 import subprocess  # nosec B404
 import sys
 import tempfile
@@ -35,6 +36,35 @@ SCHEMA = HERE.parent / "saltbox_role.v1.schema.json"
 PLUGIN = Path("vars_plugins") / "saltbox_role_defaults.py"
 CONFIG_PLUGIN = Path("vars_plugins") / "saltbox_config.py"
 CONFIGS = ("test", "saltbox")
+# The sb the sb half needs: the first with `sb announcements resolve --json` and
+# SB_SANDBOX_DIR.
+SB_NEEDED = "the first sb release after 1.0.0-rc.4"
+# sb's reason for a location that is unknown because the role has no appdata folder: what
+# role_var gives as "" (sb's JSON has no other mark for it).
+NO_FOLDER = re.compile(r"role \S+ has no appdata folder")
+
+
+class Skip(Exception):
+    """A case sb's half can't resolve as the case needs, and why."""
+
+
+class MetadataDumper(yaml.SafeDumper):
+    """Writes role metadata as saltbox_role.v1.md has it: every string value in double
+    quotes, keys plain."""
+
+    def represent_mapping(self, tag: str, mapping: Any, flow_style: Any = None) -> Any:
+        node = super().represent_mapping(tag, mapping, flow_style)
+        for key, _ in node.value:
+            key.style = None
+        return node
+
+
+MetadataDumper.add_representer(
+    str,
+    lambda dumper, data: dumper.represent_scalar(
+        "tag:yaml.org,2002:str", data, style='"'
+    ),
+)
 
 
 def load_yaml(path: Path) -> Any:
@@ -222,16 +252,21 @@ def prepare(
     return env
 
 
+def case_config(case: dict[str, Any]) -> str:
+    config: str = case.get("config", "test")
+    if config not in CONFIGS:
+        raise RuntimeError(
+            f"config must be one of {', '.join(CONFIGS)}, not {config!r}"
+        )
+    return config
+
+
 def run_ansible(
     ansible_playbook: str, saltbox: Path, extra_roles: list[Path], case: dict[str, Any]
 ) -> dict[str, Any]:
     with tempfile.TemporaryDirectory(prefix="role-corpus-") as temp:
         work = Path(temp)
-        config = case.get("config", "test")
-        if config not in CONFIGS:
-            raise RuntimeError(
-                f"config must be one of {', '.join(CONFIGS)}, not {config!r}"
-            )
+        config = case_config(case)
         env = prepare(work, saltbox, extra_roles, case.get("localhost"), config)
         output = work / "result.json"
         playbook = work / "resolve.yml"
@@ -254,17 +289,198 @@ def run_ansible(
         return result
 
 
-def run_sb(case: dict[str, Any]) -> dict[str, Any]:
-    """Resolve a case through sb.
+def sb_env(work: Path) -> dict[str, str]:
+    """The environment for sb: sb's settings only from here. SB_SALTBOX_DIR names a root
+    under work, SB_CONFIG a theme file that doesn't exist (so not the one under the appdata
+    folder), and SB_LOG_DIR, unless the caller sets it, a log folder under work."""
+    env = {key: value for key, value in os.environ.items() if not key.startswith("SB_")}
+    env.update(
+        {
+            "SB_SALTBOX_DIR": str(work / "saltbox"),
+            "SB_CONFIG": str(work / "sb-config.toml"),
+            "SB_LOG_DIR": os.environ.get("SB_LOG_DIR") or str(work / "log"),
+            "NO_COLOR": "1",
+        }
+    )
+    return env
 
-    STUB: sb's half of the corpus needs `sb announcements resolve <role>... --json` (sb spec
-    D18), which doesn't exist yet. Once it does, run it with the case's localhost.yml and
-    compare its roles' instances and locations with case["expect"] as run_ansible's are.
-    Write each of the case's retired: entries to roles_retired/<role>.yml of a scratch copy
-    of the first roles directory's repository, never of the tree under test, so that sb
-    resolves those roles through its retired fallback.
+
+def sb_missing(sb: str) -> str | None:
+    """Why sb can't run the sb half, or None. Its help for `announcements resolve` must
+    name the command and --json: an sb from before it refuses the subcommand (exit 2),
+    and sb-go prints the help of `announcements`, which has neither."""
+    with tempfile.TemporaryDirectory(prefix="role-corpus-sb-") as temp:
+        try:
+            completed = subprocess.run(  # nosec B603
+                [sb, "announcements", "resolve", "--help"],
+                env=sb_env(Path(temp)),
+                cwd=temp,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        except OSError as error:
+            return f"can't run {sb}: {error}; the sb half needs {SB_NEEDED}"
+    text = completed.stdout
+    if (
+        completed.returncode != 0
+        or "announcements resolve" not in text
+        or "--json" not in text
+    ):
+        return (
+            f"{sb} has no `announcements resolve --json`; the sb half needs {SB_NEEDED}"
+        )
+    return None
+
+
+def checkout(
+    root: Path, tree: Path, links: dict[str, Path], retired: dict[str, Any]
+) -> None:
+    """Build a throwaway checkout at root for the tree under test: each of links a symlink
+    to its target, and a roles_retired/ of its own holding the tree's retired files and
+    retired's, so the tree is never written."""
+    for name, target in links.items():
+        (root / name).parent.mkdir(parents=True, exist_ok=True)
+        (root / name).symlink_to(target)
+    directory = root / "roles_retired"
+    directory.mkdir(parents=True)
+    for path in sorted((tree / "roles_retired").glob("*.yml")):
+        shutil.copy(path, directory / path.name)
+    for role, data in sorted(retired.items()):
+        with (directory / f"{role}.yml").open("w", encoding="utf-8") as handle:
+            yaml.dump(
+                data,
+                handle,
+                Dumper=MetadataDumper,
+                default_flow_style=False,
+                sort_keys=False,
+            )
+
+
+def prepare_sb(
+    work: Path, saltbox: Path, sandbox: Path | None, case: dict[str, Any], config: str
+) -> dict[str, str]:
+    """Build the checkouts sb reads for one case and return the environment for sb.
+
+    The Saltbox root holds the case's localhost.yml. sb reads Saltbox's config files, or
+    their shipped defaults, from it: config "saltbox" links the shipped defaults, as the
+    Ansible half's saltbox_config reads them; config "test", where Ansible loads no config
+    files, links none. For a Sandbox run, SB_SANDBOX_DIR names a Sandbox checkout of its
+    own. The case's retired: files go in the first roles directory's checkout.
     """
-    raise NotImplementedError("sb announcements resolve --json doesn't exist yet")
+    env = sb_env(work)
+    root = Path(env["SB_SALTBOX_DIR"])
+    links = {
+        "inventories/group_vars": saltbox / "inventories" / "group_vars",
+        "roles": saltbox / "roles",
+        "resources": saltbox / "resources",
+    }
+    if config == "saltbox":
+        links["defaults"] = saltbox / "defaults"
+    retired = case.get("retired") or {}
+    checkout(root, saltbox, links, {} if sandbox else retired)
+    (root / "inventories" / "host_vars").mkdir(parents=True)
+    with (root / "inventories" / "host_vars" / "localhost.yml").open(
+        "w", encoding="utf-8"
+    ) as handle:
+        yaml.safe_dump(case.get("localhost") or {}, handle, default_flow_style=False)
+    if sandbox:
+        env["SB_SANDBOX_DIR"] = str(work / "sandbox")
+        checkout(work / "sandbox", sandbox.parent, {"roles": sandbox}, retired)
+    return env
+
+
+def sb_location(instance: dict[str, Any]) -> str:
+    """An instance's location as role_var gives it: "" for a role with no appdata
+    folder; an unknown location as "unknown: <sb's reason>", which no case expects."""
+    if instance["location"] is not None:
+        location: str = instance["location"]
+        return location
+    reason = instance.get("reason", "")
+    return "" if NO_FOLDER.fullmatch(reason) else f"unknown: {reason}"
+
+
+def sb_results(answers: dict[str, Any]) -> dict[str, Any]:
+    """sb's answers in the Ansible half's form: {role: {"instances": {name: location}}},
+    a role whose instances are unknown as "unknown: <sb's reason>"."""
+    results: dict[str, Any] = {}
+    for answer in answers["roles"]:
+        if "instances" in answer:
+            instances: Any = {i["name"]: sb_location(i) for i in answer["instances"]}
+        else:
+            instances = f"unknown: {answer['unknown']}"
+        results[answer["role"]] = {"instances": instances}
+    return results
+
+
+def run_sb(
+    sb: str, saltbox: Path, extra_roles: list[Path], case: dict[str, Any]
+) -> dict[str, Any]:
+    """Resolve a case through sb: one `sb announcements resolve <role>... --json` for every
+    role in case["expect"], with the case's localhost.yml and retired: files.
+
+    A Sandbox run (one --roles directory) asks as a Sandbox entry would (--repo sandbox),
+    with the --roles directory as the Sandbox checkout's roles.
+    """
+    config = case_config(case)
+    if len(extra_roles) > 1:
+        raise Skip("sb reads one Sandbox checkout, not several --roles directories")
+    sandbox = extra_roles[0] if extra_roles else None
+    repo = "sandbox" if sandbox else "saltbox"
+    with tempfile.TemporaryDirectory(prefix="role-corpus-sb-") as temp:
+        work = Path(temp)
+        env = prepare_sb(work, saltbox, sandbox, case, config)
+        roles = sorted(case["expect"])
+        try:
+            completed = subprocess.run(  # nosec B603
+                [
+                    sb,
+                    "announcements",
+                    "resolve",
+                    "--repo",
+                    repo,
+                    "--json",
+                    "--",
+                    *roles,
+                ],
+                env=env,
+                cwd=work,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        except OSError as error:
+            raise RuntimeError(f"can't run {sb}: {error}") from error
+        if completed.returncode != 0:
+            raise RuntimeError(completed.stdout + completed.stderr)
+        try:
+            answers = json.loads(completed.stdout)
+        except json.JSONDecodeError as error:
+            raise RuntimeError(f"sb's output isn't JSON: {error}") from error
+        return sb_results(answers)
+
+
+def sb_differences(expected: dict[str, Any], actual: dict[str, Any]) -> list[str]:
+    """differences() for sb's half. A role whose sb_unknown: names a variable must have the
+    case's instances, each unknown with sb's reason naming that variable (as sb quotes it),
+    since sb doesn't resolve what that variable does."""
+    unknown = {r: v["sb_unknown"] for r, v in expected.items() if "sb_unknown" in v}
+    problems = differences(
+        {r: v for r, v in expected.items() if r not in unknown}, actual
+    )
+    for role, variable in sorted(unknown.items()):
+        wanted = expected[role]["instances"]
+        got = actual.get(role, {}).get("instances")
+        marker = f"`{variable}`"
+        if not (
+            isinstance(got, dict)
+            and set(got) == set(wanted)
+            and all(v.startswith("unknown: ") and marker in v for v in got.values())
+        ):
+            problems.append(
+                f"{role}: expected {sorted(wanted)} unknown for {marker}, got {got}"
+            )
+    return problems
 
 
 def differences(expected: dict[str, Any], actual: dict[str, Any]) -> list[str]:
@@ -292,11 +508,12 @@ def main() -> int:
         help="roles directory before Saltbox's",
     )
     parser.add_argument("--ansible-playbook", default="ansible-playbook")
+    parser.add_argument("--sb-binary", default="sb", help="sb, for --sb")
     parser.add_argument(
         "--json", action="store_true", help="print the resolved results"
     )
     parser.add_argument(
-        "--sb", action="store_true", help="also resolve through sb (stub)"
+        "--sb", action="store_true", help="also resolve through sb, as root"
     )
     args = parser.parse_args()
 
@@ -306,6 +523,16 @@ def main() -> int:
     ansible_playbook = args.ansible_playbook
     if os.sep in ansible_playbook:
         ansible_playbook = str(Path(ansible_playbook).resolve())
+    sb = args.sb_binary
+    if os.sep in sb:
+        sb = str(Path(sb).resolve())
+    # Without an sb that has the command, sb's half skips every case, so CI stays green
+    # until it is released. With one, it runs as root: as another user, sb relaunches
+    # itself through sudo, which keeps none of the SB_ variables, so it would read the
+    # host's checkouts.
+    sb_skip = sb_missing(sb) if args.sb else None
+    if args.sb and not sb_skip and os.geteuid() != 0:
+        parser.error("--sb runs sb, which must run as root here")
     cases = args.cases or sorted((HERE / "roles").glob("*.yml"))
 
     invalid = schema_problems(
@@ -313,8 +540,12 @@ def main() -> int:
     )
     for problem in invalid:
         print(f"FAIL {problem}")
+    if sb_skip:
+        print(f"SKIP every case (sb): {sb_skip}")
     failed = 0
+    skipped = len(cases) if sb_skip else 0
     results = {}
+    sb_resolved = {}
     for path in cases:
         case = load_yaml(path)
         # Ansible never reads roles_retired/, so retired roles are sb's half only.
@@ -334,11 +565,18 @@ def main() -> int:
                 continue
             results[path.stem] = actual
         problems += differences(ansible_case["expect"], actual)
-        if args.sb:
+        if args.sb and not sb_skip:
             try:
-                problems += differences(case["expect"], run_sb(case))
-            except NotImplementedError as error:
-                print(f"SKIP {path.name} (sb): {error}")
+                resolved = run_sb(sb, saltbox, extra, case)
+                sb_resolved[path.stem] = resolved
+                problems += [
+                    f"sb: {p}" for p in sb_differences(case["expect"], resolved)
+                ]
+            except Skip as reason:
+                skipped += 1
+                print(f"SKIP {path.name} (sb): {reason}")
+            except RuntimeError as error:
+                problems.append(f"sb: sb failed\n{error}")
         elif retired:
             print(f"NOTE {path.name}: {', '.join(sorted(retired))} resolve only in sb")
         if problems:
@@ -349,8 +587,11 @@ def main() -> int:
         else:
             print(f"ok   {path.name}")
     if args.json:
-        print(json.dumps(results, indent=2, sort_keys=True))
+        shown = {"ansible": results, "sb": sb_resolved} if args.sb else results
+        print(json.dumps(shown, indent=2, sort_keys=True))
     print(f"{len(cases) - failed} of {len(cases)} cases passed")
+    if skipped:
+        print(f"sb's half skipped {skipped} of {len(cases)} cases")
     if invalid:
         print(f"{len(invalid)} metadata schema problems")
     return 1 if failed or invalid else 0

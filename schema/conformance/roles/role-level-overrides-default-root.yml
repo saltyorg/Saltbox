@@ -1,0 +1,47 @@
+# role-level-overrides.yml without server_root_path: the same role-level folder and location
+# keys, including Jinja in a user's value, under the default appdata folder.
+---
+localhost:
+  sonarr_instances:
+  - "sonarr"
+  - "sonarr4k"
+  sonarr_role_paths_folder: "arr/{{ sonarr_name }}"
+  arcane_role_paths_folder: "apps/arcane"
+  authentik_role_paths_location: "/data/authentik"
+  postgres_role_paths_folder: "pg"
+  redis_role_paths_location: "/data/redis"
+  grafana_role_paths_location: "/data/grafana"
+  mongodb_role_paths_folder: "mongodb-data"
+  nzbget_role_paths_folder: "usenet/nzbget"
+expect:
+  arcane:
+    instances:
+      arcane: "/opt/apps/arcane"
+  authelia:
+    instances:
+      authelia: "/opt/authelia"
+  authentik:
+    instances:
+      authentik: "/data/authentik"
+  grafana:
+    instances:
+      grafana: "/data/grafana"
+  mongodb:
+    instances:
+      mongo: "/opt/mongodb-data"
+  nzbget:
+    instances:
+      nzbget: "/opt/usenet/nzbget"
+  petio:
+    instances:
+      petio: "/opt/petio"
+  postgres:
+    instances:
+      postgres: "/opt/pg"
+  redis:
+    instances:
+      redis: "/data/redis"
+  sonarr:
+    instances:
+      sonarr: "/opt/arr/sonarr"
+      sonarr4k: "/opt/arr/sonarr4k"
