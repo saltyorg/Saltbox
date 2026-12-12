@@ -120,8 +120,11 @@ jobs:
       - name: Resolve the corpus with Ansible
         run: .venv/bin/python schema/conformance/run.py --ansible-playbook .venv/bin/ansible-playbook
 
-      # sb's half of the corpus waits for `sb announcements resolve --json` (sb spec D18).
-      # Once it exists, install sb as the install job does and run the runner with --sb.
+      - name: Check the announcements corpus against the schema
+        run: .venv/bin/python schema/conformance/run_announcements.py
+
+      # sb's half of both corpora waits for sb 1.0.0. Once it is released, install sb as the
+      # install job does and run both runners with --sb.
 
   install:
     name: '${{ matrix.roles }}'
