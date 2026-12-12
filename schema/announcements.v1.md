@@ -98,21 +98,28 @@ also not a date (`ANN-E002`).
 
 ## Reading the file
 
-- The file is one YAML document that Ansible's YAML loader accepts: no
-  duplicate keys anywhere, including two of the same kind in one condition,
-  and no tags other than those the loader constructs: the
+- These are sb's rules for reading the file, fixed for version 1. They
+  were drawn from what ansible-core 2.22.0's YAML loader accepts, and
+  differ from it chiefly in a duplicate key, which it only warns about,
+  and in sb's reader limits below. Saltbox's and Sandbox's CI read the
+  repository's own file with that loader (ansible-lint); a later
+  ansible-core doesn't change these rules.
+- The file is one YAML document that libyaml 0.2.5 parses (the parser
+  under Ansible's and PyYAML's loaders), with no collection as a mapping
+  key, no duplicate keys anywhere, including two of the same kind in one
+  condition, and no tags but these: the
   non-specific `!`; `!unsafe`, `!vault` and `!vault-encrypted`; for a
   scalar, `!!binary`, `!!bool`, `!!float`, `!!int`, `!!null`, `!!str`,
   `!!timestamp` and `!!python/unicode`; for a list, `!!omap`, `!!pairs` and
   `!!seq`; for a mapping, `!!map`, `!!python/dict` and `!!set` (a merge
-  key's value and an `!!omap` item may carry any: the loader never
-  constructs their own tag). Any other tag, `!!merge`, `!!value` and other
+  key's value and an `!!omap` item may carry any: their own tag is never
+  constructed). Any other tag, `!!merge`, `!!value` and other
   `!!python/…` tags included, is `ANN-F001`.
   Anchors and aliases are allowed. A plain `<<` or `=` value is YAML 1.1's
-  merge or value tag, which the loader has no constructor for, and so is
-  one tagged `!`, `!unsafe`, `!vault` or `!vault-encrypted` in any style,
-  which the loader resolves as if plain (`ANN-F001`; quote it, untagged).
-  Every node must be one the loader constructs (`ANN-F004`): a tagged value
+  merge or value tag, which has no constructor, and so is one tagged `!`,
+  `!unsafe`, `!vault` or `!vault-encrypted` in any style, which resolves
+  as if plain (`ANN-F001`; quote it, untagged).
+  Every node must be constructible (`ANN-F004`): a tagged value
   must fit its tag (`!!int abc` doesn't), and a tag must be on its kind of
   node (`!!python/dict` on a list isn't); a plain value must fit the type
   YAML 1.1 gives it (`2027-02-30`, an impossible date, and `0b_` don't;
@@ -145,8 +152,8 @@ also not a date (`ANN-E002`).
 - `migration.required` is `true` or `false`, or one of YAML 1.1's bool words
   `y`, `Y`, `yes`, `Yes`, `YES`, `on`, `On`, `ON` and `n`, `N`, `no`, `No`,
   `NO`, `off`, `Off`, `OFF`. Write `true` or `false`.
-- A condition's value is typed as YAML 1.1, as Ansible's loader (PyYAML's
-  `SafeLoader`) types it. A quoted value is a string. A plain, untagged
+- A condition's value is typed as YAML 1.1, as PyYAML's `SafeLoader` and
+  Ansible's loader type it. A quoted value is a string. A plain, untagged
   value is a string unless YAML 1.1 reads it as a bool (`yes`, `no`, `on`,
   `off`, `true`, `false` and their capitalised forms), an integer (`0755`,
   `0x1f`, `1_000`, `1:30`), a float (`1.5`, `.inf`) or a timestamp
@@ -347,10 +354,10 @@ own wording, which may change; match problems by code.
 
 | Code | Name | Problem |
 | --- | --- | --- |
-| `ANN-F001` | yaml-syntax | The file isn't YAML Ansible's loader accepts, uses a tag it has no constructor for, a `<<` or `=` value's included, or passes one of sb's reader limits (aliases, nesting, flow nesting, an alias inside its own anchor) |
+| `ANN-F001` | yaml-syntax | The file isn't one YAML document libyaml parses, has a collection as a mapping key, uses a tag outside "Reading the file"'s list, a `<<` or `=` value's included, or passes one of sb's reader limits (aliases, nesting, flow nesting, an alias inside its own anchor) |
 | `ANN-F002` | duplicate-key | A mapping has the same key twice, anywhere in the file |
 | `ANN-F003` | root-not-mapping | The file's root isn't a mapping |
-| `ANN-F004` | field-type | `announcements` isn't a list, an entry or `migration` isn't a mapping, a text field is a collection, `migration.required` isn't a bool, or a node the loader doesn't construct (a value that doesn't fit its tag or its YAML 1.1 type, `!vault` on a non-string, a merge of a non-mapping, a bad `!!omap` item) |
+| `ANN-F004` | field-type | `announcements` isn't a list, an entry or `migration` isn't a mapping, a text field is a collection, `migration.required` isn't a bool, or a node that isn't constructible (a value that doesn't fit its tag or its YAML 1.1 type, `!vault` on a non-string, a merge of a non-mapping, a bad `!!omap` item) |
 | `ANN-F005` | unreadable | The file isn't UTF-8 text of at most 1 MiB |
 | `ANN-F010` | schema-unsupported | `schema:` is a version this contract doesn't define |
 | `ANN-F011` | schema-not-a-number | `schema:` isn't an integer |
@@ -388,15 +395,15 @@ own wording, which may change; match problems by code.
 A problem's place, which the corpus compares, starts its text after the
 entry's label: a condition's place followed by `: ` for `ANN-C…`; the field
 or key in backticks for `ANN-E001`, `ANN-E004` and `ANN-E010`; and the YAML
-path after the loader's `<file>:<line>:<column>: ` for `ANN-F002` and
-`ANN-F004`, where the loader gives one (a node the loader doesn't construct
-has none).
+path after sb's `<file>:<line>:<column>: ` for `ANN-F002` and
+`ANN-F004`, where sb gives one (a node that isn't constructible has
+none).
 
 The JSON Schema states the rules of `ANN-F003`, `ANN-F004`, `ANN-F010`,
 `ANN-F011`, `ANN-E001`, `ANN-E002`, `ANN-E004`, `ANN-E010`, `ANN-E030`, `ANN-C001` to
 `ANN-C006`, `ANN-C010` and `ANN-C020` to `ANN-C027`. The rest are this page's,
 as are a merge key's `ANN-E004`, which a YAML loader merges before a schema
-sees the entry, and the `ANN-F004` of a node the loader doesn't construct,
+sees the entry, and the `ANN-F004` of a node that isn't constructible,
 which no YAML loader loads.
 
 `ANN-E031` depends on the repository's tags at the checkout's commit, which sb
