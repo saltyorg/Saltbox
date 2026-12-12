@@ -60,6 +60,24 @@ expect:
     sb_unknown: "server_root_path"
 ```
 
+A role's optional `derived:` maps an instance to the values of keys the role
+derives from its location, such as its config file, each named by the suffix
+`role_var` takes. The runner reads them as the role's tasks do inside the
+instance loop: `lookup('role_var', '<suffix>', role='<role>')` with
+`<role>_name` set to the instance. sb doesn't resolve these keys, so only
+Ansible's half checks them:
+
+```yaml
+expect:
+  sonarr:
+    instances:
+      sonarr: "/opt/sonarr"
+      sonarr4k: "/data/sonarr4k"
+    derived:
+      sonarr4k:
+        _paths_config_location: "/data/sonarr4k/config.xml"
+```
+
 ## Running it
 
 ```sh

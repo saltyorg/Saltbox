@@ -1,0 +1,44 @@
+# Paths a role derives from its location, such as its config file, follow an instance
+# moved by its per-instance location key: sonarr4k of the multi-instance sonarr, and the
+# single-instance autobrr and cloudplow. derived: is checked by Ansible's half only.
+---
+localhost:
+  sonarr_instances:
+    - "sonarr"
+    - "sonarr4k"
+  sonarr4k_paths_location: "/data/sonarr4k"
+  autobrr_paths_location: "/data/autobrr"
+  cloudplow_paths_location: "/data/cloudplow"
+expect:
+  sonarr:
+    instances:
+      sonarr: "/opt/sonarr"
+      sonarr4k: "/data/sonarr4k"
+    derived:
+      sonarr:
+        _paths_config_location: "/opt/sonarr/config.xml"
+        _paths_folders_list:
+          - "/opt/sonarr"
+      sonarr4k:
+        _paths_config_location: "/data/sonarr4k/config.xml"
+        _paths_folders_list:
+          - "/data/sonarr4k"
+  autobrr:
+    instances:
+      autobrr: "/data/autobrr"
+    derived:
+      autobrr:
+        _paths_config_location: "/data/autobrr/config.toml"
+        _paths_folders_list:
+          - "/data/autobrr"
+  cloudplow:
+    instances:
+      cloudplow: "/data/cloudplow"
+    derived:
+      cloudplow:
+        _config_path: "/data/cloudplow/config.json"
+        _git_repo_dest: "/data/cloudplow"
+        _python_path: "/data/cloudplow/venv/bin/python3"
+        _requirements_path: "/data/cloudplow/requirements.txt"
+        _script_path: "/data/cloudplow/cloudplow.py"
+        _venv_path: "/data/cloudplow/venv"

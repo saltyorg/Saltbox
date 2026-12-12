@@ -92,8 +92,29 @@ def locations(role: str) -> str:
     )
 
 
+def derived(role: str, instance: str, suffixes: list[str]) -> dict[str, Any]:
+    """A task adding the instance's derived keys to the results, read as the role's tasks
+    read them inside the instance loop: role_var with role=, and <role>_name set to the
+    instance."""
+    keys = ", ".join(
+        f"{json.dumps(suffix)}: lookup('role_var', {json.dumps(suffix)}, role='{role}')"
+        for suffix in suffixes
+    )
+    return {
+        "name": f"Resolve {role}'s derived keys for {instance}",
+        "vars": {f"{role}_name": instance},
+        "ansible.builtin.set_fact": {
+            "corpus": jinja(
+                f"corpus | combine({{'{role}': {{'derived': "
+                f"{{{json.dumps(instance)}: {{{keys}}}}}}}}}, recursive=True)"
+            )
+        },
+    }
+
+
 def build_playbook(expect: dict[str, Any], output: Path) -> list[dict[str, Any]]:
-    """Return a play that resolves every role in expect into output."""
+    """Return a play that resolves every role in expect into output, with each instance's
+    derived keys for a role with derived:."""
     tasks: list[dict[str, Any]] = [
         {"name": "Start the results", "ansible.builtin.set_fact": {"corpus": {}}}
     ]
@@ -109,6 +130,8 @@ def build_playbook(expect: dict[str, Any], output: Path) -> list[dict[str, Any]]
                 },
             }
         )
+        for instance, keys in sorted((expect[role].get("derived") or {}).items()):
+            tasks.append(derived(role, instance, sorted(keys)))
     tasks.append(
         {
             "name": "Write the results",
@@ -501,7 +524,7 @@ def sb_differences(expected: dict[str, Any], actual: dict[str, Any]) -> list[str
     since sb doesn't resolve what that variable does."""
     unknown = {r: v["sb_unknown"] for r, v in expected.items() if "sb_unknown" in v}
     problems = differences(
-        {r: v for r, v in expected.items() if r not in unknown}, actual
+        {r: v for r, v in expected.items() if r not in unknown}, actual, derived=False
     )
     for role, variable in sorted(unknown.items()):
         wanted = expected[role]["instances"]
@@ -518,7 +541,11 @@ def sb_differences(expected: dict[str, Any], actual: dict[str, Any]) -> list[str
     return problems
 
 
-def differences(expected: dict[str, Any], actual: dict[str, Any]) -> list[str]:
+def differences(
+    expected: dict[str, Any], actual: dict[str, Any], derived: bool = True
+) -> list[str]:
+    """Each way actual differs from expected; with derived, the roles' derived: keys too,
+    which only Ansible resolves."""
     problems = []
     for role, wanted in sorted(expected.items()):
         got = actual.get(role, {})
@@ -526,6 +553,16 @@ def differences(expected: dict[str, Any], actual: dict[str, Any]) -> list[str]:
             problems.append(
                 f"{role}: expected {wanted['instances']}, got {got.get('instances')}"
             )
+        if not derived:
+            continue
+        for instance, keys in sorted((wanted.get("derived") or {}).items()):
+            resolved = got.get("derived", {}).get(instance, {})
+            for suffix, value in sorted(keys.items()):
+                if resolved.get(suffix) != value:
+                    problems.append(
+                        f"{role}: {instance}'s {suffix}: expected {value!r}, "
+                        f"got {resolved.get(suffix)!r}"
+                    )
     return problems
 
 
