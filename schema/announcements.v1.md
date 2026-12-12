@@ -197,9 +197,29 @@ mapping with exactly one of these keys, its kind:
 | `folder_match` | a pattern | some path matching the pattern is a directory |
 | `file_match` | a pattern | some path matching the pattern exists and is not a directory |
 | `role` | a role name | `{role:<name>}` is a directory for at least one configured instance |
+| `variable` | a variable name | `localhost.yml` sets the name as a top-level key, whatever its value |
 | `any` | a list of conditions, not empty | at least one holds |
 | `all` | a list of conditions, not empty | every one holds |
 | `not` | one condition | it fails |
+
+A `variable` condition names a variable a user may have set:
+
+- A variable name is an ASCII letter or `_`, then ASCII letters, digits, `_`
+  and `-` (`^[A-Za-z_][A-Za-z0-9_-]*$`), at most 255 bytes; any other value
+  is `ANN-C060`. `sonarr-4k_paths_location`, an instance's key, is one.
+- sb compares the name with `localhost.yml`'s keys exactly as written: no
+  case folding, and `-` is not read as `_`.
+- sb reads only `inventories/host_vars/localhost.yml`, once per run. The
+  config files, group variables and `-e` don't count.
+- A top-level key of that name, with any value (null and empty included):
+  holds. No such key, or no file: fails.
+- A file sb can't read exactly (YAML Ansible's loader refuses, a duplicate
+  key, a root that isn't a mapping, an I/O error), or a top-level merge key
+  or a key sb can't read as a string that may set the name: unknown.
+- A plain key YAML 1.1 reads as another type (`yes:`) isn't a string key, so
+  it sets no variable of that name.
+- sb never logs or prints the value.
+- A name no role knows isn't a problem: users may set any variable.
 
 A value is a string and not empty. An empty `conditions` list holds; a null
 one is the same as none.
@@ -340,7 +360,9 @@ item, `.any[i]` and `.all[i]` for a member, `.not` for the one condition under
   `ANN-C025`); then each later component from left to right, each checked for
   `ANN-C021`, `ANN-C022`, `ANN-C027` and `ANN-C024` in that order; then, for a
   pattern, each regex component from left to right (`ANN-C030` to
-  `ANN-C032`).
+  `ANN-C032`). A `role` value is checked for `ANN-C005` and `ANN-C010`, then
+  `ANN-C025`; a `variable` value for `ANN-C005` and `ANN-C010`, then
+  `ANN-C060`.
 - **The count** (`ANN-C007`) is checked after the entry's conditions are read
   without a problem.
 - `ANN-C040` and `ANN-C050` apply to valid `conditions`, and each condition
@@ -391,6 +413,7 @@ own wording, which may change; match problems by code.
 | `ANN-C032` | regex-too-deep | A regex component nests deeper than 200 |
 | `ANN-C040` | literal-pattern | A pattern has no regex component; use `folder` or `file` |
 | `ANN-C050` | role-unknown | A role named has no role metadata sb can read |
+| `ANN-C060` | variable-name | A `variable` value isn't a variable name |
 
 A problem's place, which the corpus compares, starts its text after the
 entry's label: a condition's place followed by `: ` for `ANN-C…`; the field
@@ -401,7 +424,7 @@ none).
 
 The JSON Schema states the rules of `ANN-F003`, `ANN-F004`, `ANN-F010`,
 `ANN-F011`, `ANN-E001`, `ANN-E002`, `ANN-E004`, `ANN-E010`, `ANN-E030`, `ANN-C001` to
-`ANN-C006`, `ANN-C010` and `ANN-C020` to `ANN-C027`. The rest are this page's,
+`ANN-C006`, `ANN-C010`, `ANN-C020` to `ANN-C027` and `ANN-C060`. The rest are this page's,
 as are a merge key's `ANN-E004`, which a YAML loader merges before a schema
 sees the entry, and the `ANN-F004` of a node that isn't constructible,
 which no YAML loader loads.

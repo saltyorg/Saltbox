@@ -80,6 +80,7 @@ CODES: dict[str, bool] = {
     "ANN-C032": False,
     "ANN-C040": False,
     "ANN-C050": False,
+    "ANN-C060": True,
 }
 SCHEMA_CODES = {code for code, schema in CODES.items() if schema}
 

@@ -152,6 +152,10 @@
         "role": {
           "description": "Holds when {role:<name>} is a directory for at least one configured instance.",
           "$ref": "#/$defs/role_name"
+        },
+        "variable": {
+          "description": "Holds when localhost.yml sets the name as a top-level key, whatever its value.",
+          "$ref": "#/$defs/variable_name"
         }
       },
       "additionalProperties": false
@@ -173,6 +177,12 @@
       "description": "A role's name as role metadata schema 1 names roles.",
       "type": "string",
       "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "variable_name": {
+      "description": "A variable name: an ASCII letter or _, then ASCII letters, digits, _ and -, at most 255 bytes. The pattern is ASCII-only, so characters and bytes agree.",
+      "type": "string",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_-]*$",
+      "maxLength": 255
     }
   }
 }
