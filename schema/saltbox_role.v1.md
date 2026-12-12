@@ -166,9 +166,10 @@ with any `loop_var`, and sets only `R_name` to the loop variable.
 
 ## Lookup order and retired roles
 
-A role's metadata is read from the first roles directory that has the role:
-for a Sandbox run, Sandbox's `roles/`, then Saltbox's `roles/` and
-`resources/roles/`. sb then falls back to `roles_retired/<role>.yml` in the
+A role's metadata is read from the first roles directory that has the role's
+`meta/saltbox_role.yml`: for a Sandbox run, Sandbox's `roles/`, then Saltbox's
+`roles/` and `resources/roles/`. A role folder without that file is passed over,
+so a later directory's metadata for the role is used. sb then falls back to `roles_retired/<role>.yml` in the
 same order, so conditions on a removed role still resolve. Ansible never reads
 `roles_retired/`.
 

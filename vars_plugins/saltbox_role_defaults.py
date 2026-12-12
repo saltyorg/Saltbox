@@ -14,9 +14,10 @@ DOCUMENTATION = """
       - Adds both to the variables of the C(all) group in the C(inventories) directory of the
         Saltbox repository that contains this plugin, with the metadata taking precedence over the
         role defaults.
-      - Metadata is read from the first directory in O(metadata_roles_paths) that has the role,
-        and role defaults from the first directory in O(roles_paths) that has the role, as
-        Ansible's C(roles_path) picks a role.
+      - Metadata is read from the first directory in O(metadata_roles_paths) that has the role's
+        C(meta/saltbox_role.yml); a role folder without that file is passed over. Role defaults
+        are read from the first directory in O(roles_paths) that has the role, as Ansible's
+        C(roles_path) picks a role.
       - Also sets C(saltbox_role_metadata_schemas), the list of metadata schema versions this
         plugin reads, and C(saltbox_role_metadata_renamed_from), which maps each old name in
         C(renamed_from) to the variable that replaced it. Saltbox's
