@@ -28,11 +28,11 @@ netdata_role_docker_socket_proxy_envs:
 # Paths
 ################################
 
-netdata_role_paths_config_location: "{{ netdata_role_paths_location }}/config"
-netdata_role_paths_config_file_location: "{{ netdata_role_paths_location }}/config/netdata.conf"
+netdata_role_paths_config_location: "{{ lookup('role_var', '_paths_location', role='netdata') }}/config"
+netdata_role_paths_config_file_location: "{{ lookup('role_var', '_paths_location', role='netdata') }}/config/netdata.conf"
 netdata_role_paths_folders_list:
-  - "{{ netdata_role_paths_location }}"
-  - "{{ netdata_role_paths_location }}/config"
+  - "{{ lookup('role_var', '_paths_location', role='netdata') }}"
+  - "{{ lookup('role_var', '_paths_location', role='netdata') }}/config"
 
 ################################
 # Web

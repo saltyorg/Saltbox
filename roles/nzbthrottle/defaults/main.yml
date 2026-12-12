@@ -12,8 +12,8 @@
 ################################
 
 nzbthrottle_role_paths_folders_list:
-  - "{{ nzbthrottle_role_paths_location }}"
-nzbthrottle_role_paths_config_location: "{{ nzbthrottle_role_paths_location }}/config.json"
+  - "{{ lookup('role_var', '_paths_location', role='nzbthrottle') }}"
+nzbthrottle_role_paths_config_location: "{{ lookup('role_var', '_paths_location', role='nzbthrottle') }}/config.json"
 
 ################################
 # Docker

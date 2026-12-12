@@ -21,12 +21,12 @@ sabnzbd_role_inet_exposure: "{{ '4'
 
 sabnzbd_role_paths_downloads_location: "{{ downloads_usenet_path }}/{{ sabnzbd_role_paths_folder }}"
 sabnzbd_role_paths_folders_list:
-  - "{{ sabnzbd_role_paths_location }}"
+  - "{{ lookup('role_var', '_paths_location', role='sabnzbd') }}"
   - "{{ sabnzbd_role_paths_downloads_location }}"
   - "{{ sabnzbd_role_paths_downloads_location }}/complete"
   - "{{ sabnzbd_role_paths_downloads_location }}/incomplete"
   - "{{ sabnzbd_role_paths_downloads_location }}/watch"
-sabnzbd_role_paths_config_location: "{{ sabnzbd_role_paths_location }}/sabnzbd.ini"
+sabnzbd_role_paths_config_location: "{{ lookup('role_var', '_paths_location', role='sabnzbd') }}/sabnzbd.ini"
 
 ################################
 # Web

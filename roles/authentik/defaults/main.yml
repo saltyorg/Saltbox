@@ -62,11 +62,11 @@ authentik_role_postgres_docker_healthcheck:
 ################################
 
 authentik_role_paths_folders_list:
-  - "{{ authentik_role_paths_location }}"
-  - "{{ authentik_role_paths_location }}/data"
-  - "{{ authentik_role_paths_location }}/data/media"
-  - "{{ authentik_role_paths_location }}/custom-templates"
-  - "{{ authentik_role_paths_location }}/certs"
+  - "{{ lookup('role_var', '_paths_location', role='authentik') }}"
+  - "{{ lookup('role_var', '_paths_location', role='authentik') }}/data"
+  - "{{ lookup('role_var', '_paths_location', role='authentik') }}/data/media"
+  - "{{ lookup('role_var', '_paths_location', role='authentik') }}/custom-templates"
+  - "{{ lookup('role_var', '_paths_location', role='authentik') }}/certs"
 
 ################################
 # Web

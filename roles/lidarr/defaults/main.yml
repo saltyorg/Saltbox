@@ -94,8 +94,8 @@ lidarr_role_trusted_networks: "{{ (lookup('role_var', '_trusted_networks_default
 ################################
 
 lidarr_role_paths_folders_list:
-  - "{{ lidarr_role_paths_location }}"
-lidarr_role_paths_config_location: "{{ lidarr_role_paths_location }}/config.xml"
+  - "{{ lookup('role_var', '_paths_location', role='lidarr') }}"
+lidarr_role_paths_config_location: "{{ lookup('role_var', '_paths_location', role='lidarr') }}/config.xml"
 
 ################################
 # Web

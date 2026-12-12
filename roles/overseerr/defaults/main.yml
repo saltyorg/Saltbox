@@ -18,8 +18,8 @@ overseerr_role_log_level: "info"
 ################################
 
 overseerr_role_paths_folders_list:
-  - "{{ overseerr_role_paths_location }}"
-overseerr_role_paths_config_location: "{{ overseerr_role_paths_location }}/settings.json"
+  - "{{ lookup('role_var', '_paths_location', role='overseerr') }}"
+overseerr_role_paths_config_location: "{{ lookup('role_var', '_paths_location', role='overseerr') }}/settings.json"
 
 ################################
 # Web

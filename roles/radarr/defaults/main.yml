@@ -94,8 +94,8 @@ radarr_role_trusted_networks: "{{ (lookup('role_var', '_trusted_networks_default
 ################################
 
 radarr_role_paths_folders_list:
-  - "{{ radarr_role_paths_location }}"
-radarr_role_paths_config_location: "{{ radarr_role_paths_location }}/config.xml"
+  - "{{ lookup('role_var', '_paths_location', role='radarr') }}"
+radarr_role_paths_config_location: "{{ lookup('role_var', '_paths_location', role='radarr') }}/config.xml"
 
 ################################
 # Web

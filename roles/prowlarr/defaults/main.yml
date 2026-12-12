@@ -93,9 +93,9 @@ prowlarr_role_trusted_networks: "{{ (lookup('role_var', '_trusted_networks_defau
 # Paths
 ################################
 
-prowlarr_role_paths_config_location: "{{ prowlarr_role_paths_location }}/config.xml"
+prowlarr_role_paths_config_location: "{{ lookup('role_var', '_paths_location', role='prowlarr') }}/config.xml"
 prowlarr_role_paths_folders_list:
-  - "{{ prowlarr_role_paths_location }}"
+  - "{{ lookup('role_var', '_paths_location', role='prowlarr') }}"
 
 ################################
 # Web

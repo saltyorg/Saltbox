@@ -23,12 +23,12 @@ cloudplow_remote_default_folder: "/Media"
 # Paths
 ################################
 
-cloudplow_venv_path: "{{ cloudplow_role_paths_location }}/venv"
+cloudplow_venv_path: "{{ lookup('role_var', '_paths_location', role='cloudplow') }}/venv"
 cloudplow_python_path: "{{ cloudplow_venv_path }}/bin/python3"
 cloudplow_python_version: "3.8"
-cloudplow_script_path: "{{ cloudplow_role_paths_location }}/cloudplow.py"
-cloudplow_requirements_path: "{{ cloudplow_role_paths_location }}/requirements.txt"
-cloudplow_config_path: "{{ cloudplow_role_paths_location }}/config.json"
+cloudplow_script_path: "{{ lookup('role_var', '_paths_location', role='cloudplow') }}/cloudplow.py"
+cloudplow_requirements_path: "{{ lookup('role_var', '_paths_location', role='cloudplow') }}/requirements.txt"
+cloudplow_config_path: "{{ lookup('role_var', '_paths_location', role='cloudplow') }}/config.json"
 cloudplow_alias_path: "/usr/local/bin/{{ cloudplow_name }}"
 
 ################################

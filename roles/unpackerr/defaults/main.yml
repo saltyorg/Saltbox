@@ -11,9 +11,9 @@
 # Paths
 ################################
 
-unpackerr_role_paths_config_location: "{{ unpackerr_role_paths_location }}/unpackerr.conf"
+unpackerr_role_paths_config_location: "{{ lookup('role_var', '_paths_location', role='unpackerr') }}/unpackerr.conf"
 unpackerr_role_paths_folders_list:
-  - "{{ unpackerr_role_paths_location }}"
+  - "{{ lookup('role_var', '_paths_location', role='unpackerr') }}"
 
 ################################
 # Docker

@@ -11,10 +11,10 @@
 # Paths
 ################################
 
-tautulli_role_paths_config_location: "{{ tautulli_role_paths_location }}/config.ini"
+tautulli_role_paths_config_location: "{{ lookup('role_var', '_paths_location', role='tautulli') }}/config.ini"
 tautulli_role_paths_scripts_location: "{{ server_appdata_path }}/scripts/tautulli"
 tautulli_role_paths_folders_list:
-  - "{{ tautulli_role_paths_location }}"
+  - "{{ lookup('role_var', '_paths_location', role='tautulli') }}"
   - "{{ tautulli_role_paths_scripts_location }}"
 
 ################################

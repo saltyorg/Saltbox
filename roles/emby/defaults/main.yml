@@ -26,12 +26,12 @@ emby_role_config_settings_database_cache_size_mb: "1024"
 
 emby_role_paths_transcodes_location: "{{ transcodes_path }}/{{ emby_role_paths_folder }}"
 emby_role_paths_folders_list:
-  - "{{ emby_role_paths_location }}"
-  - "{{ emby_role_paths_location }}/config"
-  - "{{ emby_role_paths_location }}/config/users"
+  - "{{ lookup('role_var', '_paths_location', role='emby') }}"
+  - "{{ lookup('role_var', '_paths_location', role='emby') }}/config"
+  - "{{ lookup('role_var', '_paths_location', role='emby') }}/config/users"
   - "{{ emby_role_paths_transcodes_location }}"
-emby_role_paths_config_location: "{{ emby_role_paths_location }}/config/system.xml"
-emby_role_paths_dlna_xml_location: "{{ emby_role_paths_location }}/config/dlna.xml"
+emby_role_paths_config_location: "{{ lookup('role_var', '_paths_location', role='emby') }}/config/system.xml"
+emby_role_paths_dlna_xml_location: "{{ lookup('role_var', '_paths_location', role='emby') }}/config/dlna.xml"
 
 ################################
 # Web

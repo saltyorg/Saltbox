@@ -36,7 +36,7 @@ timescaledb_role_docker_env_user_lookup: "{{ timescaledb_role_docker_env_user_in
 ################################
 
 timescaledb_role_paths_folders_list:
-  - "{{ timescaledb_role_paths_location }}"
+  - "{{ lookup('role_var', '_paths_location', role='timescaledb') }}"
 
 ################################
 # Docker

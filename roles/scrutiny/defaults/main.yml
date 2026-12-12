@@ -12,9 +12,9 @@
 ################################
 
 scrutiny_role_paths_folders_list:
-  - "{{ scrutiny_role_paths_location }}"
-  - "{{ scrutiny_role_paths_location }}/scrutiny"
-  - "{{ scrutiny_role_paths_location }}/influxdb"
+  - "{{ lookup('role_var', '_paths_location', role='scrutiny') }}"
+  - "{{ lookup('role_var', '_paths_location', role='scrutiny') }}/scrutiny"
+  - "{{ lookup('role_var', '_paths_location', role='scrutiny') }}/influxdb"
 
 ################################
 # Web

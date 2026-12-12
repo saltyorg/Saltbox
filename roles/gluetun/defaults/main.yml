@@ -299,7 +299,7 @@ gluetun_role_pprof_enabled: ""
 ################################
 
 gluetun_role_paths_folders_list:
-  - "{{ gluetun_role_paths_location }}"
+  - "{{ lookup('role_var', '_paths_location', role='gluetun') }}"
 
 ################################
 # Docker

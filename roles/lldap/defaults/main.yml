@@ -34,7 +34,7 @@ lldap_role_smtp_reply_to: "Do not reply <noreply@localhost>"
 ################################
 
 lldap_role_paths_folders_list:
-  - "{{ lldap_role_paths_location }}"
+  - "{{ lookup('role_var', '_paths_location', role='lldap') }}"
 
 ################################
 # Web

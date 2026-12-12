@@ -36,7 +36,7 @@ postgres_role_docker_env_user_lookup: "{{ postgres_role_docker_env_user_include
 ################################
 
 postgres_role_paths_folders_list:
-  - "{{ postgres_role_paths_location }}"
+  - "{{ lookup('role_var', '_paths_location', role='postgres') }}"
 
 ################################
 # Docker

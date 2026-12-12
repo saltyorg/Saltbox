@@ -63,9 +63,9 @@ qbittorrent_role_service_partof: "docker.service"
 ################################
 
 qbittorrent_role_paths_downloads_location: "{{ downloads_torrents_path }}/{{ qbittorrent_role_paths_folder }}"
-qbittorrent_role_paths_conf: "{{ qbittorrent_role_paths_location }}/qBittorrent/qBittorrent.conf"
+qbittorrent_role_paths_conf: "{{ lookup('role_var', '_paths_location', role='qbittorrent') }}/qBittorrent/qBittorrent.conf"
 qbittorrent_role_paths_folders_list:
-  - "{{ qbittorrent_role_paths_location }}"
+  - "{{ lookup('role_var', '_paths_location', role='qbittorrent') }}"
   - "{{ qbittorrent_role_paths_downloads_location }}"
   - "{{ qbittorrent_role_paths_downloads_location }}/completed"
   - "{{ qbittorrent_role_paths_downloads_location }}/incoming"

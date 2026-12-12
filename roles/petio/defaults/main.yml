@@ -19,7 +19,7 @@ petio_role_mongodb_version: "4.4"
 ################################
 
 petio_role_paths_folders_list:
-  - "{{ petio_role_paths_location }}"
+  - "{{ lookup('role_var', '_paths_location', role='petio') }}"
 
 ################################
 # Web

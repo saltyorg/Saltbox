@@ -12,8 +12,8 @@
 ################################
 
 mongodb_role_paths_folders_list:
-  - "{{ mongodb_role_paths_location }}"
-  - "{{ mongodb_role_paths_location }}/config"
+  - "{{ lookup('role_var', '_paths_location', role='mongodb') }}"
+  - "{{ lookup('role_var', '_paths_location', role='mongodb') }}/config"
 
 ################################
 # Docker

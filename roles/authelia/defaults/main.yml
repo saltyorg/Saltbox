@@ -259,7 +259,7 @@ authelia_role_redis_name: "authelia-redis"
 ################################
 
 authelia_role_paths_folders_list:
-  - "{{ authelia_role_paths_location }}"
+  - "{{ lookup('role_var', '_paths_location', role='authelia') }}"
 
 ################################
 # Web

@@ -23,7 +23,7 @@ mariadb_role_ready_delay: 1
 ################################
 
 mariadb_role_paths_folders_list:
-  - "{{ mariadb_role_paths_location }}"
+  - "{{ lookup('role_var', '_paths_location', role='mariadb') }}"
 
 ################################
 # Migration Settings

@@ -18,7 +18,7 @@ portainer_role_business_edition: false
 ################################
 
 portainer_role_paths_folders_list:
-  - "{{ portainer_role_paths_location }}"
+  - "{{ lookup('role_var', '_paths_location', role='portainer') }}"
 
 ################################
 # Web

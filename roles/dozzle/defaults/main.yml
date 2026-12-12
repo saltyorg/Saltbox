@@ -28,7 +28,7 @@ dozzle_role_additional_hosts: ""
 ################################
 
 dozzle_role_paths_folders_list:
-  - "{{ dozzle_role_paths_location }}"
+  - "{{ lookup('role_var', '_paths_location', role='dozzle') }}"
 
 ################################
 # Web

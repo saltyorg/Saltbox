@@ -11,10 +11,10 @@
 # Paths
 ################################
 
-deluge_role_paths_conf: "{{ deluge_role_paths_location }}/core.conf"
+deluge_role_paths_conf: "{{ lookup('role_var', '_paths_location', role='deluge') }}/core.conf"
 deluge_role_paths_downloads_location: "{{ downloads_torrents_path }}/{{ deluge_role_paths_folder }}"
 deluge_role_paths_folders_list:
-  - "{{ deluge_role_paths_location }}"
+  - "{{ lookup('role_var', '_paths_location', role='deluge') }}"
   - "{{ deluge_role_paths_downloads_location }}"
   - "{{ deluge_role_paths_downloads_location }}/completed"
   - "{{ deluge_role_paths_downloads_location }}/incoming"

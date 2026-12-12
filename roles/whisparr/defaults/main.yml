@@ -94,8 +94,8 @@ whisparr_role_trusted_networks: "{{ (lookup('role_var', '_trusted_networks_defau
 ################################
 
 whisparr_role_paths_folders_list:
-  - "{{ whisparr_role_paths_location }}"
-whisparr_role_paths_config_location: "{{ whisparr_role_paths_location }}/config.xml"
+  - "{{ lookup('role_var', '_paths_location', role='whisparr') }}"
+whisparr_role_paths_config_location: "{{ lookup('role_var', '_paths_location', role='whisparr') }}/config.xml"
 
 ################################
 # Web
