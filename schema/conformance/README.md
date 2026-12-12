@@ -37,6 +37,15 @@ Never add a placeholder to a real `roles_retired/`: sb and saltbox-lint would
 treat it as a removed role. A role in both `roles/` and `roles_retired/` is
 invalid, so no case covers that; the schema check reports it.
 
+A case's optional `roles:` maps an invented role to the content of its
+`meta/saltbox_role.yml`, written out in full, for behaviour no real role
+shows, such as `paths.shared_with` with a moved location. The runner checks
+each entry against the schema and writes it into a throwaway roles directory:
+first in the case's `roles_path` for Ansible, and in the first roles directory's
+throwaway checkout for sb, beside links to the tree's own roles. A case's role
+must not share a name with a role in the trees under test or in its own
+`retired:`. Never add an invented role to a real `roles/`.
+
 A role's optional `sb_unknown:` names a variable whose effect sb doesn't
 resolve, such as a `server_root_path` the user sets (sb spec, "unsupported").
 Ansible's half checks the role's `instances` as usual; sb's half requires the

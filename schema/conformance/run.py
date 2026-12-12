@@ -165,13 +165,39 @@ def schema_problems(roles_paths: list[Path]) -> list[str]:
     return problems
 
 
-def retired_problems(case: dict[str, Any]) -> list[str]:
-    """Check a case's retired: files, each the content of roles_retired/<role>.yml."""
+def case_problems(case: dict[str, Any]) -> list[str]:
+    """Check a case's roles: and retired: files against the JSON Schema: each roles: entry
+    the content of roles/<role>/meta/saltbox_role.yml, each retired: entry that of
+    roles_retired/<role>.yml."""
     check = validator()
     problems = []
-    for role, data in sorted((case.get("retired") or {}).items()):
+    roles = case.get("roles") or {}
+    retired = case.get("retired") or {}
+    for role, data in sorted(roles.items()):
+        problems += metadata_problems(check, f"roles {role}", data, False)
+    for role, data in sorted(retired.items()):
         problems += metadata_problems(check, f"retired {role}", data, True)
+        if role in roles:
+            problems.append(f"retired {role}: {role} is also in the case's roles:")
     return problems
+
+
+def dump_metadata(path: Path, data: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8") as handle:
+        yaml.dump(
+            data,
+            handle,
+            Dumper=MetadataDumper,
+            default_flow_style=False,
+            sort_keys=False,
+        )
+
+
+def write_roles(directory: Path, roles: dict[str, Any]) -> None:
+    """Write each of roles as directory/<role>/meta/saltbox_role.yml."""
+    for role, data in sorted(roles.items()):
+        dump_metadata(directory / role / "meta" / "saltbox_role.yml", data)
 
 
 def saltbox_config(saltbox: Path) -> configparser.ConfigParser:
@@ -267,6 +293,10 @@ def run_ansible(
     with tempfile.TemporaryDirectory(prefix="role-corpus-") as temp:
         work = Path(temp)
         config = case_config(case)
+        case_roles = case.get("roles") or {}
+        if case_roles:
+            write_roles(work / "case-roles", case_roles)
+            extra_roles = [work / "case-roles", *extra_roles]
         env = prepare(work, saltbox, extra_roles, case.get("localhost"), config)
         output = work / "result.json"
         playbook = work / "resolve.yml"
@@ -334,27 +364,31 @@ def sb_missing(sb: str) -> str | None:
 
 
 def checkout(
-    root: Path, tree: Path, links: dict[str, Path], retired: dict[str, Any]
+    root: Path,
+    tree: Path,
+    links: dict[str, Path],
+    roles: dict[str, Any],
+    retired: dict[str, Any],
 ) -> None:
     """Build a throwaway checkout at root for the tree under test: each of links a symlink
     to its target, and a roles_retired/ of its own holding the tree's retired files and
-    retired's, so the tree is never written."""
+    retired's, so the tree is never written. With roles, roles/ is a directory of its own
+    instead: a symlink to each of the tree's roles, and roles' metadata."""
     for name, target in links.items():
         (root / name).parent.mkdir(parents=True, exist_ok=True)
-        (root / name).symlink_to(target)
+        if name == "roles" and roles:
+            (root / name).mkdir()
+            for entry in sorted(target.iterdir()):
+                (root / name / entry.name).symlink_to(entry)
+            write_roles(root / name, roles)
+        else:
+            (root / name).symlink_to(target)
     directory = root / "roles_retired"
     directory.mkdir(parents=True)
     for path in sorted((tree / "roles_retired").glob("*.yml")):
         shutil.copy(path, directory / path.name)
     for role, data in sorted(retired.items()):
-        with (directory / f"{role}.yml").open("w", encoding="utf-8") as handle:
-            yaml.dump(
-                data,
-                handle,
-                Dumper=MetadataDumper,
-                default_flow_style=False,
-                sort_keys=False,
-            )
+        dump_metadata(directory / f"{role}.yml", data)
 
 
 def prepare_sb(
@@ -366,7 +400,7 @@ def prepare_sb(
     their shipped defaults, from it: config "saltbox" links the shipped defaults, as the
     Ansible half's saltbox_config reads them; config "test", where Ansible loads no config
     files, links none. For a Sandbox run, SB_SANDBOX_DIR names a Sandbox checkout of its
-    own. The case's retired: files go in the first roles directory's checkout.
+    own. The case's roles: and retired: files go in the first roles directory's checkout.
     """
     env = sb_env(work)
     root = Path(env["SB_SALTBOX_DIR"])
@@ -377,8 +411,9 @@ def prepare_sb(
     }
     if config == "saltbox":
         links["defaults"] = saltbox / "defaults"
+    roles = case.get("roles") or {}
     retired = case.get("retired") or {}
-    checkout(root, saltbox, links, {} if sandbox else retired)
+    checkout(root, saltbox, links, {} if sandbox else roles, {} if sandbox else retired)
     (root / "inventories" / "host_vars").mkdir(parents=True)
     with (root / "inventories" / "host_vars" / "localhost.yml").open(
         "w", encoding="utf-8"
@@ -386,7 +421,7 @@ def prepare_sb(
         yaml.safe_dump(case.get("localhost") or {}, handle, default_flow_style=False)
     if sandbox:
         env["SB_SANDBOX_DIR"] = str(work / "sandbox")
-        checkout(work / "sandbox", sandbox.parent, {"roles": sandbox}, retired)
+        checkout(work / "sandbox", sandbox.parent, {"roles": sandbox}, roles, retired)
     return env
 
 
@@ -550,7 +585,7 @@ def main() -> int:
         case = load_yaml(path)
         # Ansible never reads roles_retired/, so retired roles are sb's half only.
         retired = set(case.get("retired") or {})
-        problems = retired_problems(case)
+        problems = case_problems(case)
         ansible_case = {
             **case,
             "expect": {r: v for r, v in case["expect"].items() if r not in retired},
