@@ -122,9 +122,10 @@ also not a date (`ANN-E002`).
   these problems, a syntax error, or a field of the wrong type fails the
   whole file (`ANN-F001` to `ANN-F004`).
 - The file is UTF-8 text, at most 1 MiB (`ANN-F005`).
-- The file stays within three limits of sb's YAML reader, each
+- The file stays within four limits of sb's YAML reader, each
   `ANN-F001` past it, in keys sb ignores as anywhere else. Ansible's loader
-  has none of them, and a file within them is far beyond any real one:
+  has none of them but the last, which it has only for a mapping key, and
+  a file within them is far beyond any real one:
   - **Aliases** copy at most 100,000 nodes in the whole file. Each alias
     costs the nodes of the value it names: 1 for each scalar, list and
     mapping in it, and 1 for each mapping key. An anchored list of 99
@@ -133,6 +134,11 @@ also not a date (`ANN-E002`).
   - **Collections** nest at most 23,000 deep, the root included, and an
     alias counts as the collections it copies.
   - **Flow collections** (`[…]`, `{…}`) nest at most 255 deep.
+  - **No alias inside its own anchor**: an alias names a collection that
+    has ended, never one it is inside, however deep (`loop: &loop
+    [*loop]`, `&a [&b [*a]]`). The first such alias is the problem. Ansible's
+    loader builds a value that holds itself, and refuses one as a mapping
+    key, as it refuses any collection as a key.
 - `date`, `title`, `message` and `migration.tag` take the scalar's text as
   written, whatever YAML would type it as, as sb-go reads them. Write them in
   double quotes.
@@ -341,7 +347,7 @@ own wording, which may change; match problems by code.
 
 | Code | Name | Problem |
 | --- | --- | --- |
-| `ANN-F001` | yaml-syntax | The file isn't YAML Ansible's loader accepts, uses a tag it has no constructor for, a `<<` or `=` value's included, or passes one of sb's reader limits (aliases, nesting, flow nesting) |
+| `ANN-F001` | yaml-syntax | The file isn't YAML Ansible's loader accepts, uses a tag it has no constructor for, a `<<` or `=` value's included, or passes one of sb's reader limits (aliases, nesting, flow nesting, an alias inside its own anchor) |
 | `ANN-F002` | duplicate-key | A mapping has the same key twice, anywhere in the file |
 | `ANN-F003` | root-not-mapping | The file's root isn't a mapping |
 | `ANN-F004` | field-type | `announcements` isn't a list, an entry or `migration` isn't a mapping, a text field is a collection, `migration.required` isn't a bool, or a node the loader doesn't construct (a value that doesn't fit its tag or its YAML 1.1 type, `!vault` on a non-string, a merge of a non-mapping, a bad `!!omap` item) |
