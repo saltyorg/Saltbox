@@ -1,0 +1,23 @@
+name: Install sb
+description: Install the sb release CI pins, after checking its sha256 digest
+
+runs:
+  using: composite
+  steps:
+    - name: Install sb
+      shell: bash
+      env:
+        # The sb release CI installs: its tag, the Linux amd64 asset's name, and that
+        # asset's sha256 digest. Moving to another release changes these three lines.
+        SB_TAG: "1.0.0-rc.5"
+        SB_ASSET: "sb_linux_amd64_beta"
+        SB_SHA256: "e3420be5979ffd883998dbfd999d4922091614db30f0554f6142f99a07ebc1ee"
+      run: |
+        set -euo pipefail
+        curl --fail --silent --show-error --location --retry 3 \
+          --output "$RUNNER_TEMP/sb" \
+          "https://github.com/saltyorg/sb-rust/releases/download/${SB_TAG}/${SB_ASSET}"
+        echo "${SB_SHA256}  ${RUNNER_TEMP}/sb" | sha256sum --check --strict
+        sudo install -m 0755 "$RUNNER_TEMP/sb" /usr/local/bin/sb
+        rm "$RUNNER_TEMP/sb"
+        /usr/local/bin/sb version

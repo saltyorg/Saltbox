@@ -76,21 +76,8 @@ jobs:
       - name: Print pip dependencies
         run: cat ./requirements/requirements-saltbox.txt
 
-      - name: Install sb binary
-        uses: jaxxstorm/action-install-gh-release@b82b2052fdf822192f2119b7e289a6f63e668bc8 # v4.0.0
-        with:
-          repo: saltyorg/sb-go
-          tag: latest
-          extension-matching: disable
-          platform: linux
-          arch: amd64
-          rename-to: sb
-          chmod: "0755"
-
-      - name: Check sb version
-        run: |
-          sudo mv /opt/hostedtoolcache/saltyorg/sb-go/latest/linux-amd64/sb /usr/local/bin/sb
-          /usr/local/bin/sb version
+      - name: Install sb
+        uses: ./.github/actions/install-sb
 
       - name: Create Directories
         run: sudo mkdir -p /srv/git
