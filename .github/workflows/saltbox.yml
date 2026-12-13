@@ -173,6 +173,20 @@ jobs:
       - name: Install Dependencies
         run: /usr/local/bin/sb gha && /srv/ansible/venv/bin/ansible --version
 
+      # sb lists both repositories' tags, and a server always has Sandbox at
+      # <server_appdata_path>/sandbox. The branch of the same name, or master.
+      - name: Clone Sandbox to /opt/sandbox
+        env:
+          SALTBOX_BRANCH: ${{ github.base_ref || github.ref_name }}
+        run: |
+          if git ls-remote --exit-code --heads https://github.com/saltyorg/Sandbox.git "$SALTBOX_BRANCH" > /dev/null; then
+            sandbox_branch=$SALTBOX_BRANCH
+          else
+            sandbox_branch=master
+          fi
+          sudo git clone --quiet --depth 1 --branch "$sandbox_branch" https://github.com/saltyorg/Sandbox.git /opt/sandbox
+          sudo git -C /opt/sandbox log --oneline -1
+
       # sb's commands run as root, and sudo keeps only the variables given on its command line.
       - name: Refresh the tags cache
         run: sudo SB_LOG_DIR="$RUNNER_TEMP/sb-log" /usr/local/bin/sb list --refresh
