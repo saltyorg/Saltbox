@@ -112,19 +112,85 @@ jobs:
       - uses: ./.github/actions/setup-saltbox-uv
 
       - name: Install packages
+        id: packages
         run: |
           uv python install --managed-python --no-bin "$(< .python-version)"
           uv venv --python "$(< .python-version)" --managed-python --no-project .venv
           uv pip sync --python .venv/bin/python --require-hashes requirements/requirements-saltbox.txt
 
-      - name: Resolve the corpus with Ansible
-        run: .venv/bin/python schema/conformance/run.py --ansible-playbook .venv/bin/ansible-playbook
+      - name: Install sb
+        id: sb
+        uses: ./.github/actions/install-sb
 
-      - name: Check the announcements corpus against the schema
-        run: .venv/bin/python schema/conformance/run_announcements.py
+      # sb's half runs as root: as another user, sb relaunches itself through sudo, which
+      # keeps none of the SB_ variables the runners set. A skipped sb case fails the step.
+      - name: Resolve the corpus with Ansible and sb
+        run: |
+          set -o pipefail
+          sudo .venv/bin/python schema/conformance/run.py \
+            --ansible-playbook .venv/bin/ansible-playbook --sb --sb-binary /usr/local/bin/sb \
+            | tee "$RUNNER_TEMP/roles.log"
+          if grep -E "^SKIP .*\(sb\)|^sb's half skipped " "$RUNNER_TEMP/roles.log"; then
+            echo "::error::sb's half of the role metadata corpus skipped"
+            exit 1
+          fi
 
-      # sb's half of both corpora waits for sb 1.0.0. Once it is released, install sb as the
-      # install job does and run both runners with --sb.
+      - name: Check the announcements corpus against the schema and sb
+        if: ${{ !cancelled() && steps.packages.outcome == 'success' && steps.sb.outcome == 'success' }}
+        run: |
+          set -o pipefail
+          sudo .venv/bin/python schema/conformance/run_announcements.py \
+            --sb --sb-binary /usr/local/bin/sb \
+            | tee "$RUNNER_TEMP/announcements.log"
+          if grep -E "^SKIP .*\(sb\)|^sb's half skipped " "$RUNNER_TEMP/announcements.log"; then
+            echo "::error::sb's half of the announcements corpus skipped"
+            exit 1
+          fi
+
+  announcements-check:
+    if: github.event_name == 'pull_request' || !(github.event_name == 'push' && github.actor == 'renovate[bot]')
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Tune GitHub-hosted runner network
+        run: sudo ethtool -K eth0 tx off rx off
+
+      - name: Install sb
+        uses: ./.github/actions/install-sb
+
+      - name: Create Directories
+        run: sudo mkdir -p /srv/git
+
+      - name: Chown /srv/git
+        run: sudo chown -R runner:runner /srv/git
+
+      - name: Symlink cloned repository to /srv/git/saltbox
+        run: ln -s "$GITHUB_WORKSPACE" /srv/git/saltbox
+
+      - name: Install Dependencies
+        run: /usr/local/bin/sb gha && /srv/ansible/venv/bin/ansible --version
+
+      # sb's commands run as root, and sudo keeps only the variables given on its command line.
+      - name: Refresh the tags cache
+        run: sudo SB_LOG_DIR="$RUNNER_TEMP/sb-log" /usr/local/bin/sb list --refresh
+
+      - name: Check announcements.yml with sb
+        run: |
+          set -o pipefail
+          sudo SB_LOG_DIR="$RUNNER_TEMP/sb-log" /usr/local/bin/sb announcements check \
+            /srv/git/saltbox/announcements.yml --repo saltbox --color never \
+            | tee "$RUNNER_TEMP/announcements-check.log"
+          if grep -F "migration tags not checked" "$RUNNER_TEMP/announcements-check.log"; then
+            echo "::error::sb checked no migration tags"
+            exit 1
+          fi
+
+      - name: Print sb's log
+        if: ${{ failure() }}
+        run: sudo cat "$RUNNER_TEMP/sb-log/sb.log"
 
   install:
     name: '${{ matrix.roles }}'
