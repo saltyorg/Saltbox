@@ -174,7 +174,8 @@ jobs:
         run: /usr/local/bin/sb gha && /srv/ansible/venv/bin/ansible --version
 
       # sb lists both repositories' tags, and a server always has Sandbox at
-      # <server_appdata_path>/sandbox. The branch of the same name, or master.
+      # <server_appdata_path>/sandbox, owned by the Saltbox user. The branch of the same
+      # name, or master.
       - name: Clone Sandbox to /opt/sandbox
         env:
           SALTBOX_BRANCH: ${{ github.base_ref || github.ref_name }}
@@ -184,8 +185,10 @@ jobs:
           else
             sandbox_branch=master
           fi
-          sudo git clone --quiet --depth 1 --branch "$sandbox_branch" https://github.com/saltyorg/Sandbox.git /opt/sandbox
-          sudo git -C /opt/sandbox log --oneline -1
+          sudo install -d -o runner -g runner /opt/sandbox
+          git clone --quiet --depth 1 --branch "$sandbox_branch" https://github.com/saltyorg/Sandbox.git /opt/sandbox
+          git -C /opt/sandbox log --oneline -1
+          stat -c '%a %U:%G %n' /opt/sandbox /opt/sandbox/ansible.cfg
 
       # sb's commands run as root, and sudo keeps only the variables given on its command line.
       - name: Refresh the tags cache
