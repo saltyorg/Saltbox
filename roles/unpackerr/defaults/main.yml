@@ -33,6 +33,10 @@ unpackerr_role_web_auth_header: "{{ ('X-authentik-username'
                                            else ''))
                                  if (lookup('role_var', '_traefik_enabled', role='unpackerr') | bool)
                                  else '' }}"
+# Unpackerr's own login, used when the header above is empty. The password
+# must be at least 8 characters.
+unpackerr_role_web_auth_username: "{{ user.name }}"
+unpackerr_role_web_auth_password: "{{ user.pass }}"
 # Networks Unpackerr trusts to set the header above. Valid values are IPv4 or
 # IPv6 addresses and CIDRs.
 unpackerr_role_web_auth_trusted_networks: "{{ ['172.19.0.0/16']
@@ -79,7 +83,8 @@ unpackerr_role_docker_envs_default:
   UN_WEBSERVER_LISTEN_ADDR: "0.0.0.0:{{ lookup('role_var', '_web_port', role='unpackerr') }}"
   UN_WEBSERVER_UI_PASSWORD: "{{ ('webauth:' + lookup('role_var', '_web_auth_header', role='unpackerr'))
                              if (lookup('role_var', '_web_auth_header', role='unpackerr') | length > 0)
-                             else (user.name + ':' + user.pass) }}"
+                             else (lookup('role_var', '_web_auth_username', role='unpackerr')
+                                   + ':' + lookup('role_var', '_web_auth_password', role='unpackerr')) }}"
   UN_WEBSERVER_UPSTREAMS: "{{ lookup('role_var', '_web_auth_trusted_networks', role='unpackerr') | join(',')
                            if (lookup('role_var', '_web_auth_header', role='unpackerr') | length > 0)
                            else omit }}"
