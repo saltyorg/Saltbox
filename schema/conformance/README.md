@@ -44,7 +44,8 @@ each entry against the schema and writes it into a throwaway roles directory:
 first in the case's `roles_path` for Ansible, and in the first roles directory's
 throwaway checkout for sb, beside links to the tree's own roles. A case's role
 must not share a name with a role in the trees under test or in its own
-`retired:`. Never add an invented role to a real `roles/`.
+`retired:`; the runner fails a case that does, and doesn't write its role. Never
+add an invented role to a real `roles/`.
 
 A role's optional `sb_unknown:` names a variable whose effect sb doesn't
 resolve, such as a `server_root_path` the user sets (sb spec, "unsupported").

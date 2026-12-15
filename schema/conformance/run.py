@@ -188,16 +188,20 @@ def schema_problems(roles_paths: list[Path]) -> list[str]:
     return problems
 
 
-def case_problems(case: dict[str, Any]) -> list[str]:
+def case_problems(case: dict[str, Any], roles_paths: list[Path]) -> list[str]:
     """Check a case's roles: and retired: files against the JSON Schema: each roles: entry
     the content of roles/<role>/meta/saltbox_role.yml, each retired: entry that of
-    roles_retired/<role>.yml."""
+    roles_retired/<role>.yml. A roles: entry must not share its name with a role in
+    roles_paths."""
     check = validator()
     problems = []
     roles = case.get("roles") or {}
     retired = case.get("retired") or {}
     for role, data in sorted(roles.items()):
         problems += metadata_problems(check, f"roles {role}", data, False)
+        for roles_path in roles_paths:
+            if (roles_path / role).exists():
+                problems.append(f"roles {role}: {role} is also in {roles_path}")
     for role, data in sorted(retired.items()):
         problems += metadata_problems(check, f"retired {role}", data, True)
         if role in roles:
@@ -403,6 +407,12 @@ def checkout(
             (root / name).mkdir()
             for entry in sorted(target.iterdir()):
                 (root / name / entry.name).symlink_to(entry)
+            shared = sorted(role for role in roles if (root / name / role).exists())
+            if shared:
+                raise RuntimeError(
+                    f"case roles {', '.join(shared)} are also in {target}, so writing "
+                    "them would change that tree"
+                )
             write_roles(root / name, roles)
         else:
             (root / name).symlink_to(target)
@@ -607,9 +617,8 @@ def main() -> int:
         parser.error("--sb runs sb, which must run as root here")
     cases = args.cases or sorted((HERE / "roles").glob("*.yml"))
 
-    invalid = schema_problems(
-        [*extra, saltbox / "roles", saltbox / "resources" / "roles"]
-    )
+    roles_paths = [*extra, saltbox / "roles", saltbox / "resources" / "roles"]
+    invalid = schema_problems(roles_paths)
     for problem in invalid:
         print(f"FAIL {problem}")
     if sb_skip:
@@ -622,7 +631,7 @@ def main() -> int:
         case = load_yaml(path)
         # Ansible never reads roles_retired/, so retired roles are sb's half only.
         retired = set(case.get("retired") or {})
-        problems = case_problems(case)
+        problems = case_problems(case, roles_paths)
         ansible_case = {
             **case,
             "expect": {r: v for r, v in case["expect"].items() if r not in retired},
