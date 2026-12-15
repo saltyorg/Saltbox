@@ -175,16 +175,20 @@ jobs:
 
       # sb lists both repositories' tags, and a server always has Sandbox at
       # <server_appdata_path>/sandbox, owned by the Saltbox user. The branch of the same
-      # name, or master.
+      # name (for a pull request its own branch first, then the one it merges into), or
+      # master.
       - name: Clone Sandbox to /opt/sandbox
         env:
-          SALTBOX_BRANCH: ${{ github.base_ref || github.ref_name }}
+          HEAD_BRANCH: ${{ github.head_ref }}
+          BASE_BRANCH: ${{ github.base_ref || github.ref_name }}
         run: |
-          if git ls-remote --exit-code --heads https://github.com/saltyorg/Sandbox.git "$SALTBOX_BRANCH" > /dev/null; then
-            sandbox_branch=$SALTBOX_BRANCH
-          else
-            sandbox_branch=master
-          fi
+          sandbox_branch=master
+          for branch in "$HEAD_BRANCH" "$BASE_BRANCH"; do
+            if [ -n "$branch" ] && git ls-remote --exit-code --heads https://github.com/saltyorg/Sandbox.git "$branch" > /dev/null; then
+              sandbox_branch=$branch
+              break
+            fi
+          done
           sudo install -d -o runner -g runner /opt/sandbox
           git clone --quiet --depth 1 --branch "$sandbox_branch" https://github.com/saltyorg/Sandbox.git /opt/sandbox
           git -C /opt/sandbox log --oneline -1
