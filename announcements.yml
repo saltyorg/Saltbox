@@ -60,3 +60,17 @@ announcements:
       If you don't use Authelia or authentik, Unpackerr asks for your Saltbox username and password instead, and that password must be at least 8 characters. If yours is shorter, set a longer one as `unpackerr_role_web_auth_password` in `inventories/host_vars/localhost.yml` before you install.
 
       On its first start, Unpackerr rewrites `unpackerr.conf` in its new format and keeps the old file as `unpackerr.conf.bak`. Version 1 no longer has a separate Whisparr section. If you added one yourself, move it into a Radarr section.
+
+  - date: "2026-12-15"
+    title: "Prometheus and Traefik metrics: their own logins"
+    conditions:
+      - file: "{appdata}/traefik/auth"
+      - role: "prometheus"
+    message: |
+      ## Prometheus and Traefik metrics logins
+
+      Prometheus's web page and Traefik's metrics page now each have their own login, instead of sharing the `/opt/traefik/auth` file. Both still start as your Saltbox username and password. The change takes effect the next time you run `sb install traefik` and `sb install prometheus`.
+
+      If you added extra users to `/opt/traefik/auth` yourself, they no longer work on these pages. To use a different login, set `prometheus_role_traefik_basicauth_username` and `prometheus_role_traefik_basicauth_password`, or `traefik_role_traefik_basicauth_username` and `traefik_role_traefik_basicauth_password`, in `inventories/host_vars/localhost.yml`.
+
+      Other apps can now ask for a login of their own as well, with `<app>_role_traefik_basicauth_enabled: true`.
