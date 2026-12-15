@@ -38,6 +38,6 @@
       - "{{ autobrr_name }}"
       - "sh"
       - "-c"
-      - "echo \"{{ user.pass }}\" | autobrrctl --config /config create-user {{ user.name }}"
+      - "echo \"{{ lookup('role_var', '_admin_password', role='autobrr') }}\" | autobrrctl --config /config create-user {{ lookup('role_var', '_admin_username', role='autobrr') }}"
   no_log: true
   when: (not autobrr_directory.stat.exists)

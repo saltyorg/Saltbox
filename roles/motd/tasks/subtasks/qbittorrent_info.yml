@@ -14,4 +14,4 @@
 
 - name: Set 'qbittorrent_info' variable
   ansible.builtin.set_fact:
-    qbittorrent_info: "{{ qbittorrent_info | default({}) | combine({qbittorrent_name: {'name': qbittorrent_name, 'url': lookup('role_var', '_web_url', role='qbittorrent'), 'username': user.name, 'password': user.pass, 'exists': qbittorrent_role_paths_location_stat.stat.exists}}) }}"
+    qbittorrent_info: "{{ qbittorrent_info | default({}) | combine({qbittorrent_name: {'name': qbittorrent_name, 'url': lookup('role_var', '_web_url', role='qbittorrent'), 'username': lookup('role_var', '_web_username', role='qbittorrent'), 'password': lookup('role_var', '_web_password', role='qbittorrent'), 'exists': qbittorrent_role_paths_location_stat.stat.exists}}) }}"

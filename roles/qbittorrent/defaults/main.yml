@@ -21,6 +21,11 @@ qbittorrent_role_webui_custom_headers_custom: ""
 qbittorrent_role_webui_custom_headers: "{{ (lookup('role_var', '_webui_custom_headers_default', role='qbittorrent') | trim + ' ' + lookup('role_var', '_webui_custom_headers_custom', role='qbittorrent') | trim) | trim }}"
 # Options are: Delete or MoveToTrash
 qbittorrent_role_torrent_content_remove_option: "Delete"
+# Web UI login written to qBittorrent's config when it is first installed. The
+# MOTD's config also uses them each time it is generated, so if you change them
+# later, change the login in qBittorrent's settings to match.
+qbittorrent_role_web_username: "{{ user.name }}"
+qbittorrent_role_web_password: "{{ user.pass }}"
 
 ################################
 # Host Install

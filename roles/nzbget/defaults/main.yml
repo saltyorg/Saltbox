@@ -29,7 +29,13 @@ nzbget_role_web_subdomain: "{{ nzbget_name }}"
 nzbget_role_web_domain: "{{ user.domain }}"
 nzbget_role_web_port: "6789"
 nzbget_role_web_url: "{{ lookup('role_web', role='nzbget', scheme='https') }}"
-nzbget_role_web_login: "{{ user.name }}:{{ user.pass }}"
+# Login written to NZBGet's config when it is first installed. Cloudplow copies
+# them into its config each time it is installed, and nzbthrottle when its
+# config is first created, so if you change them later, change the login in
+# NZBGet's settings to match.
+nzbget_role_web_username: "{{ user.name }}"
+nzbget_role_web_password: "{{ user.pass }}"
+nzbget_role_web_login: "{{ lookup('role_var', '_web_username', role='nzbget') }}:{{ lookup('role_var', '_web_password', role='nzbget') }}"
 nzbget_role_web_url_with_login: "{{ 'https://' + lookup('role_var', '_web_login', role='nzbget') + '@' + lookup('role_web', role='nzbget') }}"
 nzbget_role_web_local_url: "{{ 'http://' + nzbget_name + ':' + lookup('role_var', '_web_port', role='nzbget') }}"
 nzbget_role_web_local_url_web_login: "{{ 'http://' + lookup('role_var', '_web_login', role='nzbget') + '@' + nzbget_name + ':' + lookup('role_var', '_web_port', role='nzbget') }}"
@@ -67,8 +73,8 @@ nzbget_role_traefik_api_endpoint: "PathRegexp(`^/[A-Za-z0-9]+:[A-Za-z0-9]+/(xml|
 
 nzbget_role_config_new_installs_settings_default:
   # Authentication
-  - { regexp: '^ControlUsername\s?=.*', line: "ControlUsername={{ user.name }}" }
-  - { regexp: '^ControlPassword\s?=.*', line: "ControlPassword={{ user.pass }}" }
+  - { regexp: '^ControlUsername\s?=.*', line: "ControlUsername={{ lookup('role_var', '_web_username', role='nzbget') }}" }
+  - { regexp: '^ControlPassword\s?=.*', line: "ControlPassword={{ lookup('role_var', '_web_password', role='nzbget') }}" }
   - { regexp: '^FormAuth\s?=.*', line: 'FormAuth=yes' }
   # Paths
   - { regexp: '^MainDir\s?=.*', line: 'MainDir=/mnt/unionfs/downloads/nzbs/{{ nzbget_name }}' }

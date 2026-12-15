@@ -60,6 +60,12 @@ traefik_encoded_allow_semicolon: true
 traefik_encoded_allow_percent: true
 traefik_encoded_allow_question_mark: true
 traefik_encoded_allow_hash: true
+# Login for the password-protected pages behind Traefik's basic-auth, such as
+# Prometheus and ruTorrent. Saved to /opt/traefik/auth every time Traefik is
+# installed. A new username is added alongside the old one, which stays valid
+# until you remove it from that file.
+traefik_role_auth_username: "{{ user.name }}"
+traefik_role_auth_password: "{{ user.pass }}"
 
 ################################
 # Templates
