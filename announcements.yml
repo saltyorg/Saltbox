@@ -18,9 +18,9 @@ announcements:
     title: "Breaking Changes: Whisparr paths"
     conditions:
       - any:
-          - variable: whisparr_paths_location
-          - variable: whisparr_paths_config_location
-          - variable: whisparr_paths_folders_list
+          - variable: "whisparr_paths_location"
+          - variable: "whisparr_paths_config_location"
+          - variable: "whisparr_paths_folders_list"
     message: |
       ## Whisparr path settings
 
@@ -34,9 +34,9 @@ announcements:
     title: "Breaking Changes: Renamed settings"
     conditions:
       - any:
-          - variable: cloudplow_folder
-          - variable: cloudplow_path
-          - variable: whisparr_paths_folder
+          - variable: "cloudplow_folder"
+          - variable: "cloudplow_path"
+          - variable: "whisparr_paths_folder"
     message: |
       ## Renamed settings
 
@@ -51,7 +51,7 @@ announcements:
   - date: "2026-12-13"
     title: "Unpackerr: new image and web interface"
     conditions:
-      - role: unpackerr
+      - role: "unpackerr"
     message: |
       ## Unpackerr update
 
