@@ -9,9 +9,9 @@ runs:
       env:
         # The sb release CI installs: its tag, the Linux amd64 asset's name, and that
         # asset's sha256 digest. Moving to another release changes these three lines.
-        SB_TAG: "1.0.0-rc.6"
-        SB_ASSET: "sb_linux_amd64_beta"
-        SB_SHA256: "f50ac2769259e6142abab6c85e9be34925f8308b81270891edfc0e46b862694e"
+        SB_TAG: "1.0.0"
+        SB_ASSET: "sb_linux_amd64"
+        SB_SHA256: "8a735e48bbf0bf3c454372587ee3c63d0c2defea5ea266558dfdeb030818f22e"
       run: |
         set -euo pipefail
         curl --fail --silent --show-error --location --retry 3 \
