@@ -77,9 +77,8 @@ in the including role's `defaults/main.yml`.
   names are exact names, never patterns, and no file may define or reference
   them. An old name appears once across all live roles' `renamed_from`, and is
   never a variable another role owns or defines. An old name has no effect, so
-  the plugin publishes them in `saltbox_role_metadata_renamed_from` (old name to
-  new name), and Saltbox's and Sandbox's sanity checks fail while a user still
-  sets one.
+  `sb validate-config` reports one that a user still sets in `localhost.yml`,
+  with its new name.
 - A name that the role's `role_var` lookups read as a per-instance key, such
   as `whisparr_paths_location` for the instance `whisparr`, is not a rename,
   and `renamed_from` doesn't list it. A name of the same form that no lookup

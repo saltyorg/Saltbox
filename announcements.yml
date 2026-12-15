@@ -46,7 +46,7 @@ announcements:
       - `cloudplow_path` is now `cloudplow_role_paths_location`
       - `whisparr_paths_folder` is now `whisparr_role_paths_folder`
 
-      Rename the ones you use in `inventories/host_vars/localhost.yml`. Until you do, Saltbox stops at the start of each run and names the setting to rename.
+      Rename the ones you use in `inventories/host_vars/localhost.yml`. To see which ones you still use, run `sb validate-config`.
 
   - date: "2026-12-13"
     title: "Unpackerr: new image and web interface"
