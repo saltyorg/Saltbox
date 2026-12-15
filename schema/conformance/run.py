@@ -636,16 +636,14 @@ def main() -> int:
             **case,
             "expect": {r: v for r, v in case["expect"].items() if r not in retired},
         }
-        actual: dict[str, Any] = {}
         if ansible_case["expect"]:
             try:
                 actual = run_ansible(ansible_playbook, saltbox, extra, ansible_case)
             except RuntimeError as error:
-                print(f"FAIL {path.name}: ansible-playbook failed\n{error}")
-                failed += 1
-                continue
-            results[path.stem] = actual
-        problems += differences(ansible_case["expect"], actual)
+                problems.append(f"ansible-playbook failed\n{error}")
+            else:
+                results[path.stem] = actual
+                problems += differences(ansible_case["expect"], actual)
         if args.sb and not sb_skip:
             try:
                 resolved = run_sb(sb, saltbox, extra, case)
