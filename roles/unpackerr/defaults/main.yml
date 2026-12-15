@@ -84,7 +84,7 @@ unpackerr_role_docker_envs_default:
   UN_WEBSERVER_UI_PASSWORD: "{{ ('webauth:' + lookup('role_var', '_web_auth_header', role='unpackerr'))
                              if (lookup('role_var', '_web_auth_header', role='unpackerr') | length > 0)
                              else (lookup('role_var', '_web_auth_username', role='unpackerr')
-                                   + ':' + lookup('role_var', '_web_auth_password', role='unpackerr')) }}"
+                                   ~ ':' ~ lookup('role_var', '_web_auth_password', role='unpackerr')) }}"
   UN_WEBSERVER_UPSTREAMS: "{{ lookup('role_var', '_web_auth_trusted_networks', role='unpackerr') | join(',')
                            if (lookup('role_var', '_web_auth_header', role='unpackerr') | length > 0)
                            else omit }}"

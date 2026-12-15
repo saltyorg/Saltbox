@@ -11,7 +11,7 @@
   ansible.builtin.assert:
     that:
       - (lookup('role_var', '_web_auth_header', role='unpackerr') | length > 0)
-        or (lookup('role_var', '_web_auth_password', role='unpackerr') | length >= 8)
+        or (lookup('role_var', '_web_auth_password', role='unpackerr') | string | length >= 8)
     fail_msg: >-
       Unpackerr requires a web UI password of at least 8 characters when no Authelia or
       authentik middleware is in front of it. unpackerr_role_web_auth_password defaults to
