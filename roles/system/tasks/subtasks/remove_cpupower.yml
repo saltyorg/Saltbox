@@ -18,7 +18,6 @@
     state: stopped
     enabled: false
     daemon_reload: true
-  ignore_errors: true
   when: cpupower_service.stat.exists
 
 - name: Remove CPU Power | Delete 'cpupower.service'

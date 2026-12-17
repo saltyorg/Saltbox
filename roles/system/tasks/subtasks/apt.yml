@@ -72,6 +72,7 @@
       - "DPkg::Lock::Timeout={{ apt_lock_timeout }}"
   environment: "{{ env_vars }}"
 
+# Tolerate broken or offline third-party APT repos; subsequent install/upgrade tasks still fail if needed packages are unavailable.
 - name: APT | APT update
   ansible.builtin.apt:
     update_cache: true

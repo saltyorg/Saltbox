@@ -7,6 +7,7 @@
 #                   GNU General Public License v3.0                     #
 #########################################################################
 ---
+# Best-effort external fetch from pci-ids.ucw.cz; failure is non-critical.
 - name: Devices | download new version of the PCI ID list
   ansible.builtin.command:
     argv:

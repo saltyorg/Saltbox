@@ -7,11 +7,22 @@
 #                   GNU General Public License v3.0                     #
 #########################################################################
 ---
+- name: "CPU Frequency | Check if 'linux-tools-{{ ansible_facts['kernel'] }}' is available"
+  ansible.builtin.command:
+    argv:
+      - "apt-cache"
+      - "show"
+      - "linux-tools-{{ ansible_facts['kernel'] }}"
+  register: cpu_linux_tools_available
+  changed_when: false
+  check_mode: false
+  failed_when: (cpu_linux_tools_available.rc not in [0, 100])
+
 - name: "CPU Frequency | Install 'linux-tools-{{ ansible_facts['kernel'] }}'"
   ansible.builtin.apt:
     name: "linux-tools-{{ ansible_facts['kernel'] }}"
     state: latest
-  ignore_errors: true
+  when: (cpu_linux_tools_available.rc == 0)
 
 - name: CPU Frequency | Ensure 'cpufrequtils' is enabled
   community.general.ini_file:
@@ -53,12 +64,28 @@
         recurse: true
       register: cpu_scaling_governor_files
 
+    - name: CPU Frequency | Check if 'scaling_available_governors' exists
+      ansible.builtin.stat:
+        path: "{{ cpu_scaling_governor_files.files[0].path | dirname }}/scaling_available_governors"
+      register: cpu_available_governors_file
+      when: (cpu_scaling_governor_files.matched > 0)
+
+    - name: CPU Frequency | Read 'scaling_available_governors'
+      ansible.builtin.slurp:
+        src: "{{ cpu_scaling_governor_files.files[0].path | dirname }}/scaling_available_governors"
+      register: cpu_available_governors
+      when:
+        - (cpu_scaling_governor_files.matched > 0)
+        - cpu_available_governors_file.stat.exists
+
     - name: CPU Frequency | Write performance governor
       ansible.builtin.command:
         argv: "{{ ['tee'] + (cpu_scaling_governor_files.files | map(attribute='path') | list) }}"
         stdin: performance
-      failed_when: false
-      when: (cpu_scaling_governor_files.matched > 0)
+      when:
+        - (cpu_scaling_governor_files.matched > 0)
+        - cpu_available_governors_file.stat.exists
+        - ('performance' in (cpu_available_governors.content | b64decode).split())
 
 - name: CPU Frequency | Populate Service Facts
   ansible.builtin.service_facts:
@@ -69,5 +96,6 @@
     state: stopped
     enabled: false
     daemon_reload: true
-  ignore_errors: true
-  when: ('ondemand.service' in ansible_facts['services'] and ansible_facts['services']['ondemand.service']['status'] == 'enabled')
+  when:
+    - ('ondemand.service' in ansible_facts['services'])
+    - (ansible_facts['services']['ondemand.service'].get('status') == 'enabled')
