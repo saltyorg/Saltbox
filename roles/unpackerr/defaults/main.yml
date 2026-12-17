@@ -16,6 +16,55 @@ unpackerr_role_paths_folders_list:
   - "{{ lookup('role_var', '_paths_location', role='unpackerr') }}"
 
 ################################
+# Web
+################################
+
+unpackerr_role_web_subdomain: "{{ unpackerr_name }}"
+unpackerr_role_web_domain: "{{ user.domain }}"
+unpackerr_role_web_port: "5656"
+unpackerr_role_web_url: "{{ lookup('role_web', role='unpackerr', scheme='https') }}"
+# Header the SSO middleware sets to the signed-in user's name. Unpackerr trusts it
+# from the networks below instead of asking for its own login. When empty,
+# Unpackerr asks for the Saltbox user's name and password.
+unpackerr_role_web_auth_header: "{{ ('X-authentik-username'
+                                     if ('authentik' in lookup('role_var', '_traefik_sso_middleware', role='unpackerr'))
+                                     else ('Remote-User'
+                                           if ('authelia' in lookup('role_var', '_traefik_sso_middleware', role='unpackerr'))
+                                           else ''))
+                                 if (lookup('role_var', '_traefik_enabled', role='unpackerr') | bool)
+                                 else '' }}"
+# Unpackerr's own login, used when the header above is empty. The password
+# must be at least 8 characters.
+unpackerr_role_web_auth_username: "{{ user.name }}"
+unpackerr_role_web_auth_password: "{{ user.pass }}"
+# Networks Unpackerr trusts to set the header above. Valid values are IPv4 or
+# IPv6 addresses and CIDRs.
+unpackerr_role_web_auth_trusted_networks: "{{ ['172.19.0.0/16']
+                                              + (['fd00:dead:beef::/48'] if docker_ipv6 else []) }}"
+
+################################
+# DNS
+################################
+
+unpackerr_role_dns_record: "{{ lookup('role_var', '_web_subdomain', role='unpackerr') }}"
+unpackerr_role_dns_zone: "{{ lookup('role_var', '_web_domain', role='unpackerr') }}"
+unpackerr_role_dns_proxy: "{{ dns_proxied }}"
+
+################################
+# Traefik
+################################
+
+unpackerr_role_traefik_sso_middleware: "{{ traefik_default_sso_middleware }}"
+unpackerr_role_traefik_middleware_default: "{{ traefik_default_middleware }}"
+unpackerr_role_traefik_middleware_custom: ""
+unpackerr_role_traefik_middleware_default_api: "{{ traefik_default_middleware_api }}"
+unpackerr_role_traefik_middleware_custom_api: ""
+unpackerr_role_traefik_certresolver: "{{ traefik_default_certresolver }}"
+unpackerr_role_traefik_enabled: true
+unpackerr_role_traefik_api_enabled: false
+unpackerr_role_traefik_api_endpoint: ""
+
+################################
 # Docker
 ################################
 
@@ -24,16 +73,21 @@ unpackerr_role_docker_container: "{{ unpackerr_name }}"
 
 # Image
 unpackerr_role_docker_image_pull: true
-unpackerr_role_docker_image_repo: "ghcr.io/hotio/unpackerr"
+unpackerr_role_docker_image_repo: "ghcr.io/unpackerr/unpackerr"
 unpackerr_role_docker_image_tag: "latest"
 unpackerr_role_docker_image: "{{ lookup('role_var', '_docker_image_repo', role='unpackerr') }}:{{ lookup('role_var', '_docker_image_tag', role='unpackerr') }}"
 
 # Envs
 unpackerr_role_docker_envs_default:
-  PUID: "{{ uid }}"
-  PGID: "{{ gid }}"
   TZ: "{{ tz }}"
-  UMASK: "002"
+  UN_WEBSERVER_LISTEN_ADDR: "0.0.0.0:{{ lookup('role_var', '_web_port', role='unpackerr') }}"
+  UN_WEBSERVER_UI_PASSWORD: "{{ ('webauth:' + lookup('role_var', '_web_auth_header', role='unpackerr'))
+                             if (lookup('role_var', '_web_auth_header', role='unpackerr') | length > 0)
+                             else (lookup('role_var', '_web_auth_username', role='unpackerr')
+                                   ~ ':' ~ lookup('role_var', '_web_auth_password', role='unpackerr')) }}"
+  UN_WEBSERVER_UPSTREAMS: "{{ lookup('role_var', '_web_auth_trusted_networks', role='unpackerr') | join(',')
+                           if (lookup('role_var', '_web_auth_header', role='unpackerr') | length > 0)
+                           else omit }}"
 unpackerr_role_docker_envs_custom: {}
 unpackerr_role_docker_envs: "{{ lookup('role_var', '_docker_envs_default', role='unpackerr')
                                 | combine(lookup('role_var', '_docker_envs_custom', role='unpackerr')) }}"
@@ -58,3 +112,6 @@ unpackerr_role_docker_networks: "{{ docker_networks_common
 
 # Restart Policy
 unpackerr_role_docker_restart_policy: unless-stopped
+
+# User
+unpackerr_role_docker_user: "{{ uid }}:{{ gid }}"

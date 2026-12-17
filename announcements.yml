@@ -47,3 +47,16 @@ announcements:
       - `whisparr_paths_folder` is now `whisparr_role_paths_folder`
 
       Rename the ones you use in `inventories/host_vars/localhost.yml`. To see which ones you still use, run `sb validate-config`.
+
+  - date: "2026-12-13"
+    title: "Unpackerr: new image and web interface"
+    conditions:
+      - role: "unpackerr"
+    message: |
+      ## Unpackerr update
+
+      Unpackerr now uses the official Unpackerr image, because the image Saltbox used before is no longer updated. This moves Unpackerr to version 1, which adds a web interface at the `unpackerr` subdomain, behind your usual Saltbox sign-in. The change takes effect the next time you run `sb install unpackerr`.
+
+      If you don't use Authelia or authentik, Unpackerr asks for your Saltbox username and password instead, and that password must be at least 8 characters. If yours is shorter, set a longer one as `unpackerr_role_web_auth_password` in `inventories/host_vars/localhost.yml` before you install.
+
+      On its first start, Unpackerr rewrites `unpackerr.conf` in its new format and keeps the old file as `unpackerr.conf.bak`. Version 1 no longer has a separate Whisparr section. If you added one yourself, move it into a Radarr section.
