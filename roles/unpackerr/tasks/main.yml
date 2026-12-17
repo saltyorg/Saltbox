@@ -7,6 +7,26 @@
 #                   GNU General Public License v3.0                     #
 #########################################################################
 ---
+- name: Validate Unpackerr sign-in
+  ansible.builtin.assert:
+    that:
+      - (lookup('role_var', '_web_auth_header', role='unpackerr') | length > 0)
+        or (lookup('role_var', '_web_auth_password', role='unpackerr') | string | length >= 8)
+    fail_msg: >-
+      Unpackerr requires a web UI password of at least 8 characters when no Authelia or
+      authentik middleware is in front of it. unpackerr_role_web_auth_password defaults to
+      your password in accounts.yml. Set unpackerr_role_web_auth_password in the inventory
+      to a longer password.
+    quiet: true
+  when: ('UN_WEBSERVER_UI_PASSWORD' not in lookup('role_var', '_docker_envs_custom', role='unpackerr'))
+
+- name: Add DNS record
+  ansible.builtin.include_tasks: "{{ resources_tasks_path }}/dns/tasker.yml"
+  vars:
+    dns_record: "{{ lookup('role_var', '_dns_record') }}"
+    dns_zone: "{{ lookup('role_var', '_dns_zone') }}"
+    dns_proxy: "{{ lookup('role_var', '_dns_proxy') }}"
+
 - name: Remove existing Docker container
   ansible.builtin.include_tasks: "{{ resources_tasks_path }}/docker/remove_docker_container.yml"
 
