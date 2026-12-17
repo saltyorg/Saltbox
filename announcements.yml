@@ -13,3 +13,37 @@ announcements:
       Action may be required following the upgrade, so be sure to review the article to find out if your configuration is affected.
 
       If you encounter any issues, please report them on Discord.
+
+  - date: "2026-12-13"
+    title: "Breaking Changes: Whisparr paths"
+    conditions:
+      - any:
+          - variable: "whisparr_paths_location"
+          - variable: "whisparr_paths_config_location"
+          - variable: "whisparr_paths_folders_list"
+    message: |
+      ## Whisparr path settings
+
+      If you run more than one Whisparr instance, `whisparr_paths_location`, `whisparr_paths_config_location` and `whisparr_paths_folders_list` now apply only to the instance named `whisparr`. They used to apply to every instance. With a single instance, nothing changes.
+
+      To set them for every instance, use `whisparr_role_paths_location`, `whisparr_role_paths_config_location` and `whisparr_role_paths_folders_list` in `inventories/host_vars/localhost.yml` instead.
+
+      Existing data isn't moved. If an instance's folder changes, move its data there before you run the role again.
+
+  - date: "2026-12-13"
+    title: "Breaking Changes: Renamed settings"
+    conditions:
+      - any:
+          - variable: "cloudplow_folder"
+          - variable: "cloudplow_path"
+          - variable: "whisparr_paths_folder"
+    message: |
+      ## Renamed settings
+
+      These settings have new names, and the old names no longer have any effect:
+
+      - `cloudplow_folder` is now `cloudplow_role_paths_folder`
+      - `cloudplow_path` is now `cloudplow_role_paths_location`
+      - `whisparr_paths_folder` is now `whisparr_role_paths_folder`
+
+      Rename the ones you use in `inventories/host_vars/localhost.yml`. To see which ones you still use, run `sb validate-config`.
