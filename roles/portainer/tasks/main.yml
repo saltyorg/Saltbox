@@ -30,8 +30,8 @@
     portainer_init_setup_token: "{{ lookup('password', '/dev/null', chars=['ascii_letters', 'digits'], length=64) }}"
   when:
     - (not portainer_config_stat.stat.exists)
-    - (user.pass | length >= 12)
-    - (user.pass | length <= 72)
+    - (user.pass | string | length >= 12)
+    - (user.pass | string | length <= 72)
 
 - name: Create Docker container
   ansible.builtin.include_tasks: "{{ resources_tasks_path }}/docker/create_docker_container.yml"
@@ -40,5 +40,5 @@
   ansible.builtin.include_tasks: "subtasks/setup.yml"
   when:
     - (not portainer_config_stat.stat.exists)
-    - (user.pass | length >= 12)
-    - (user.pass | length <= 72)
+    - (user.pass | string | length >= 12)
+    - (user.pass | string | length <= 72)
