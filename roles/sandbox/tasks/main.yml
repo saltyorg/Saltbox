@@ -50,11 +50,3 @@
   when:
     - (not git_repo_check.stat.exists)
     - (sandbox_clone_status is failed)
-
-- name: Activate Git Hooks
-  ansible.builtin.command:
-    argv:
-      - "bash"
-      - "{{ server_appdata_path }}/sandbox/bin/git/init-hooks"
-  args:
-    chdir: "{{ server_appdata_path }}/sandbox"
