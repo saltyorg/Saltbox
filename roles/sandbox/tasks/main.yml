@@ -28,7 +28,7 @@
 - name: Clone Sandbox repo 'HEAD'
   ansible.builtin.include_tasks: "{{ resources_tasks_path }}/git/clone_git_repo.yml"
   vars:
-    git_repo_url: https://github.com/saltyorg/sandbox.git
+    git_repo_url: https://github.com/saltyorg/Sandbox.git
     git_repo_dest: "{{ server_appdata_path }}/sandbox"
     git_repo_version: HEAD
     git_repo_force: true
@@ -41,7 +41,7 @@
 - name: Clone Sandbox repo 'master'
   ansible.builtin.include_tasks: "{{ resources_tasks_path }}/git/clone_git_repo.yml"
   vars:
-    git_repo_url: https://github.com/saltyorg/sandbox.git
+    git_repo_url: https://github.com/saltyorg/Sandbox.git
     git_repo_dest: "{{ server_appdata_path }}/sandbox"
     git_repo_version: master
     git_repo_force: true
