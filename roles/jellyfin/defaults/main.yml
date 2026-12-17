@@ -8,12 +8,6 @@
 #########################################################################
 ---
 ################################
-# Basics
-################################
-
-jellyfin_instances: ["jellyfin"]
-
-################################
 # Settings
 ################################
 
@@ -37,19 +31,17 @@ jellyfin_role_network_settings_published_server_uri_by_subnet:
 # Paths
 ################################
 
-jellyfin_role_paths_folder: "{{ jellyfin_name }}"
-jellyfin_role_paths_location: "{{ server_appdata_path }}/{{ jellyfin_role_paths_folder }}"
 jellyfin_role_paths_transcodes_location: "{{ transcodes_path }}/{{ jellyfin_role_paths_folder }}"
 jellyfin_role_paths_folders_list:
-  - "{{ jellyfin_role_paths_location }}"
-  - "{{ jellyfin_role_paths_location }}/data"
-  - "{{ jellyfin_role_paths_location }}/log"
-  - "{{ jellyfin_role_paths_location }}/cache"
+  - "{{ lookup('role_var', '_paths_location', role='jellyfin') }}"
+  - "{{ lookup('role_var', '_paths_location', role='jellyfin') }}/data"
+  - "{{ lookup('role_var', '_paths_location', role='jellyfin') }}/log"
+  - "{{ lookup('role_var', '_paths_location', role='jellyfin') }}/cache"
   - "{{ jellyfin_role_paths_transcodes_location }}"
-jellyfin_role_paths_dlna_location: "{{ jellyfin_role_paths_location }}/dlna.xml"
-jellyfin_role_paths_sys_xml_location: "{{ jellyfin_role_paths_location }}/system.xml"
-jellyfin_role_paths_net_xml_location: "{{ jellyfin_role_paths_location }}/network.xml"
-jellyfin_role_paths_xml_location_old: "{{ jellyfin_role_paths_location }}/app/config/system.xml"
+jellyfin_role_paths_dlna_location: "{{ lookup('role_var', '_paths_location', role='jellyfin') }}/dlna.xml"
+jellyfin_role_paths_sys_xml_location: "{{ lookup('role_var', '_paths_location', role='jellyfin') }}/system.xml"
+jellyfin_role_paths_net_xml_location: "{{ lookup('role_var', '_paths_location', role='jellyfin') }}/network.xml"
+jellyfin_role_paths_xml_location_old: "{{ lookup('role_var', '_paths_location', role='jellyfin') }}/app/config/system.xml"
 
 ################################
 # Web

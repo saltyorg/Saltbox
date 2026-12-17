@@ -238,10 +238,12 @@
 - name: Remove existing Docker containers
   ansible.builtin.include_tasks: "{{ resources_tasks_path }}/docker/remove_docker_container.yml"
   vars:
-    container_name: "{{ item }}"
+    container_name: "{{ authentik_container }}"
   loop:
     - "authentik"
     - "authentik-worker"
+  loop_control:
+    loop_var: authentik_container
 
 # To ensure bootstrap token is no longer set
 - name: Check if '{{ lookup('role_var', '_paths_location', role='authentik') }}' exists

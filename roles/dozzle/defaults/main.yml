@@ -8,12 +8,6 @@
 ##########################################################################
 ---
 ################################
-# Basics
-################################
-
-dozzle_name: dozzle
-
-################################
 # Docker Socket Proxy
 ################################
 
@@ -33,10 +27,8 @@ dozzle_role_additional_hosts: ""
 # Paths
 ################################
 
-dozzle_role_paths_folder: "{{ dozzle_name }}"
-dozzle_role_paths_location: "{{ server_appdata_path }}/{{ dozzle_role_paths_folder }}"
 dozzle_role_paths_folders_list:
-  - "{{ dozzle_role_paths_location }}"
+  - "{{ lookup('role_var', '_paths_location', role='dozzle') }}"
 
 ################################
 # Web

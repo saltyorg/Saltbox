@@ -19,13 +19,15 @@
 - name: Scripts | Download scripts repos
   ansible.builtin.include_tasks: "{{ resources_tasks_path }}/git/clone_git_repo.yml"
   vars:
-    git_repo_url: "{{ item }}"
-    git_repo_dest: "{{ lookup('role_var', '_scripts_paths_location', role='nzbget') }}/{{ (item | basename | splitext)[0] }}"
+    git_repo_url: "{{ nzbget_scripts_repo }}"
+    git_repo_dest: "{{ lookup('role_var', '_scripts_paths_location', role='nzbget') }}/{{ (nzbget_scripts_repo | basename | splitext)[0] }}"
     git_repo_version: HEAD
     git_repo_force: true
     git_repo_become: true
     git_repo_become_user: "{{ user.name }}"
   loop: "{{ lookup('role_var', '_scripts_repos_list', role='nzbget') }}"
+  loop_control:
+    loop_var: nzbget_scripts_repo
 
 - name: Scripts | Download script URLs
   ansible.builtin.get_url:

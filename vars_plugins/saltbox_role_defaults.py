@@ -2,26 +2,36 @@ from __future__ import annotations
 
 DOCUMENTATION = """
     name: saltbox_role_defaults
-    short_description: Loads role defaults as variables of the all group
+    short_description: Loads role metadata and role defaults as variables of the all group
     description:
-      - Loads C(defaults/main.yml) of every role in O(roles_paths) and adds them to the variables
-        of the C(all) group in the C(inventories) directory of the Saltbox repository that
-        contains this plugin.
-      - Lets playbooks outside the Saltbox repository, such as Sandbox and saltbox_mod, use the
-        role defaults of roles that are not part of their play.
-      - Directories are read in the listed order and roles alphabetically within each, so a later
-        file's top-level key replaces the same key from an earlier file.
-      - Each file is parsed once per run. Changes made to a defaults file during a run are not
-        seen until the next run.
+      - Loads C(meta/saltbox_role.yml) of every role in O(metadata_roles_paths) and turns it into
+        the variables the metadata owns, such as C(<role>_instances), C(<role>_name),
+        C(<role>_role_paths_folder) and C(<role>_role_paths_location). The format is described in
+        C(schema/saltbox_role.v1.md) of the Saltbox repository.
+      - With O(load_defaults), also loads C(defaults/main.yml) of every role in O(roles_paths), so
+        playbooks outside the Saltbox repository, such as Sandbox and saltbox_mod, can use the role
+        defaults of roles that are not part of their play.
+      - Adds both to the variables of the C(all) group in the C(inventories) directory of the
+        Saltbox repository that contains this plugin, with the metadata taking precedence over the
+        role defaults.
+      - Metadata is read from the first directory in O(metadata_roles_paths) that has the role's
+        C(meta/saltbox_role.yml); a role folder without that file is passed over. Role defaults
+        are read from the first directory in O(roles_paths) that has the role, as Ansible's
+        C(roles_path) picks a role.
+      - Also sets C(saltbox_role_metadata_schemas), the list of metadata schema versions this
+        plugin reads.
+      - Each file is parsed once per run. Changes made to a file during a run are not seen until
+        the next run.
       - Enable it before C(host_group_vars) in C(vars_plugins_enabled), so
-        C(inventories/group_vars/all.yml) takes precedence over the role defaults. Host
-        variables such as C(inventories/host_vars/localhost.yml), play variables, role
-        variables, block and task variables, C(include_vars), C(set_fact) and extra variables
-        also take precedence over them.
+        C(inventories/group_vars/all.yml) takes precedence over it. Host variables such as
+        C(inventories/host_vars/localhost.yml), play variables, role variables, block and task
+        variables, C(include_vars), C(set_fact) and extra variables also take precedence over it.
+        As group variables, the metadata also takes precedence over the defaults of the role
+        that runs.
     options:
       roles_paths:
         description:
-          - Role directories whose role defaults are loaded.
+          - Role directories whose role defaults are loaded when O(load_defaults) is on.
           - Defaults to the C(roles) directory of the Saltbox repository that contains this
             plugin.
         type: list
@@ -31,24 +41,55 @@ DOCUMENTATION = """
             key: roles_paths
         env:
           - name: SALTBOX_ROLE_DEFAULTS_ROLES_PATHS
+      load_defaults:
+        description:
+          - Whether to load the role defaults of O(roles_paths) as well as the metadata.
+          - Saltbox turns it off, because its playbooks load each role's defaults when the role
+            runs.
+        type: bool
+        default: true
+        ini:
+          - section: saltbox_role_defaults
+            key: load_defaults
+        env:
+          - name: SALTBOX_ROLE_DEFAULTS_LOAD_DEFAULTS
+      metadata_roles_paths:
+        description:
+          - Role directories whose role metadata is loaded, in lookup order.
+          - Defaults to Ansible's C(roles_path), so a Sandbox run reads Sandbox's roles first and
+            then Saltbox's.
+        type: list
+        elements: path
+        ini:
+          - section: saltbox_role_defaults
+            key: metadata_roles_paths
+        env:
+          - name: SALTBOX_ROLE_DEFAULTS_METADATA_ROLES_PATHS
     notes:
-      - The defaults are group variables, so they also appear in C(hostvars) and in
+      - The variables are group variables, so they also appear in C(hostvars) and in
         C(ansible-inventory) output.
-      - Inventories outside the Saltbox repository's C(inventories) directory receive no
-        role defaults.
+      - Inventories outside the Saltbox repository's C(inventories) directory receive none of
+        them.
+      - A metadata file with a schema version this plugin doesn't read fails the run, naming the
+        file. So does a file that breaks the format, including the rules of
+        C(schema/saltbox_role.v1.md) that span files, such as a C(shared_with) role without
+        metadata.
     author: salty
     requirements:
       - Enabled in configuration
 """
 
 import os
+import re
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any
 
 # ansible-core ships no py.typed marker, so these imports are untyped.
+from ansible import constants as C  # type: ignore[import-untyped]
 from ansible.errors import AnsibleParserError  # type: ignore[import-untyped]
 from ansible.inventory.group import InventoryObjectType  # type: ignore[import-untyped]
 from ansible.plugins.vars import BaseVarsPlugin  # type: ignore[import-untyped]
+from ansible.template import trust_as_template  # type: ignore[import-untyped]
 from ansible.utils.vars import combine_vars  # type: ignore[import-untyped]
 
 if TYPE_CHECKING:
@@ -59,9 +100,23 @@ if TYPE_CHECKING:
 SALTBOX_ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 INVENTORY_DIR = os.path.join(SALTBOX_ROOT, "inventories")
 DEFAULT_ROLES_PATHS = (os.path.join(SALTBOX_ROOT, "roles"),)
+METADATA_FILE = os.path.join("meta", "saltbox_role.yml")
+SUPPORTED_SCHEMAS = (1,)
+
+_ROLE_NAME = re.compile(r"^[a-z][a-z0-9_]*$")
+_INSTANCE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]+$")
+_TEMPLATE = re.compile(
+    r"^(?:[A-Za-z0-9_./-]"
+    r"|\{(?:appdata|name|folder)\})+$"
+)
+_PLACEHOLDER = re.compile(r"\{([a-z]+)\}")
+
+# The placeholders each kind of template may use.
+_ROLE_FOLDER = frozenset({"name"})
+_ROLE_LOCATION = frozenset({"appdata", "name", "folder"})
 
 _IS_INVENTORY_DIR: dict[str, bool] = {}
-_LOADED: dict[tuple[str, ...], dict[str, Any]] = {}
+_LOADED: dict[tuple[bool, tuple[str, ...], tuple[str, ...]], dict[str, Any]] = {}
 
 
 def _is_inventory_dir(path: str) -> bool:
@@ -72,40 +127,280 @@ def _is_inventory_dir(path: str) -> bool:
         return result
 
 
-def _defaults_files(roles_path: str) -> list[str]:
-    try:
-        names = sorted(os.listdir(roles_path))
-    except FileNotFoundError:
-        return []
-    files = []
-    for name in names:
-        candidate = os.path.join(roles_path, name, "defaults", "main.yml")
-        if os.path.isfile(candidate):
-            files.append(candidate)
-    return files
-
-
-def _load(loader: DataLoader, roles_paths: tuple[str, ...]) -> dict[str, Any]:
-    data: dict[str, Any] = {}
+def _defaults_files(roles_paths: tuple[str, ...]) -> list[str]:
+    """Return each role's defaults file, the first directory that has the role winning."""
+    found: dict[str, str] = {}
     for roles_path in roles_paths:
-        for found in _defaults_files(roles_path):
-            new_data = loader.load_from_file(
-                found, cache="all", unsafe=True, trusted_as_template=True
-            )
-            if new_data is None:
+        try:
+            names = sorted(os.listdir(roles_path))
+        except (FileNotFoundError, NotADirectoryError):
+            continue
+        for name in names:
+            if name in found or not os.path.isdir(os.path.join(roles_path, name)):
                 continue
-            if not isinstance(new_data, Mapping):
-                raise AnsibleParserError(
-                    message=f"Invalid role defaults file {found!r}.",
-                    obj=new_data,
-                    help_text="Role defaults files must contain a dictionary of variables.",
+            # A role without defaults still hides a later directory's role of that name.
+            found[name] = os.path.join(roles_path, name, "defaults", "main.yml")
+    return [path for _, path in sorted(found.items()) if os.path.isfile(path)]
+
+
+def _load_defaults(loader: DataLoader, roles_paths: tuple[str, ...]) -> dict[str, Any]:
+    data: dict[str, Any] = {}
+    for found in _defaults_files(roles_paths):
+        new_data = loader.load_from_file(
+            found, cache="all", unsafe=True, trusted_as_template=True
+        )
+        if new_data is None:
+            continue
+        if not isinstance(new_data, Mapping):
+            raise AnsibleParserError(
+                message=f"Invalid role defaults file {found!r}.",
+                obj=new_data,
+                help_text="Role defaults files must contain a dictionary of variables.",
+            )
+        data = combine_vars(data, new_data)
+    return data
+
+
+def _metadata_files(roles_paths: tuple[str, ...]) -> list[tuple[str, str]]:
+    """Return (role, file) for each role's metadata, the first directory winning."""
+    found: dict[str, str] = {}
+    for roles_path in roles_paths:
+        try:
+            names = sorted(os.listdir(roles_path))
+        except (FileNotFoundError, NotADirectoryError):
+            continue
+        for name in names:
+            if name in found or not _ROLE_NAME.match(name):
+                continue
+            candidate = os.path.join(roles_path, name, METADATA_FILE)
+            if os.path.isfile(candidate):
+                found[name] = candidate
+    return sorted(found.items())
+
+
+class _Metadata:
+    """Turns one role's metadata file into the variables it owns."""
+
+    def __init__(self, role: str, path: str, data: Any) -> None:
+        self.role = role
+        self.path = path
+        self.data = data
+        self.single = False
+        self.own_paths = False
+        self.shared_with: str | None = None
+
+    def fail(self, problem: str) -> AnsibleParserError:
+        return AnsibleParserError(
+            message=f"Invalid role metadata file {self.path!r}: {problem}",
+            help_text="The format is described in schema/saltbox_role.v1.md of Saltbox.",
+        )
+
+    def mapping(self, value: Any, where: str) -> Mapping[str, Any]:
+        if not isinstance(value, Mapping):
+            raise self.fail(f"{where} must be a mapping.")
+        return value
+
+    def keys(self, value: Mapping[str, Any], where: str, allowed: set[str]) -> None:
+        unknown = sorted(str(key) for key in value if key not in allowed)
+        if unknown:
+            raise self.fail(f"{where} has unknown keys: {', '.join(unknown)}.")
+
+    def instance_name(self, value: Any, where: str) -> str:
+        if not isinstance(value, str) or not _INSTANCE_NAME.match(value):
+            raise self.fail(f"{where} must be an instance name.")
+        return str(value)
+
+    def non_empty_mapping(self, data: Mapping[str, Any], key: str) -> Mapping[str, Any]:
+        value = self.mapping(data[key], key)
+        if not value:
+            raise self.fail(f"{key} must not be empty; leave it out instead.")
+        return value
+
+    def render(
+        self,
+        template: Any,
+        where: str,
+        translations: Mapping[str, str],
+        allowed: frozenset[str],
+        kind: str,
+    ) -> str:
+        """Check a template and write it as Jinja, with each placeholder's fixed translation.
+
+        kind is folder (relative) or location (absolute: it starts with {appdata}).
+        """
+        if not isinstance(template, str) or not _TEMPLATE.match(template):
+            raise self.fail(f"{where} must be a path template.")
+        for placeholder in _PLACEHOLDER.findall(template):
+            if placeholder not in allowed:
+                raise self.fail(f"{where} can't use {{{placeholder}}}.")
+        parts = template.split("/")
+        if kind == "location":
+            if parts[0] != "{appdata}":
+                raise self.fail(f"{where} must start with {{appdata}}.")
+            if len(parts) == 1:
+                raise self.fail(f"{where} must name a folder under {{appdata}}.")
+            parts = parts[1:]
+            if any("{appdata}" in part for part in parts):
+                raise self.fail(f"{where} can use {{appdata}} only at its start.")
+        elif template.startswith("/"):
+            raise self.fail(f"{where} must be relative.")
+        if any(part in ("", ".", "..") for part in parts):
+            raise self.fail(f"{where} must not have an empty, . or .. component.")
+
+        def substitute(match: re.Match[str]) -> str:
+            return translations[match.group(1)]
+
+        rendered: str = trust_as_template(_PLACEHOLDER.sub(substitute, template))
+        return rendered
+
+    def variables(self) -> dict[str, Any]:
+        role = self.role
+        data = self.mapping(self.data, "The file")
+        version = data.get("schema")
+        # Ansible's loader returns int subclasses; bool is one too, and float isn't.
+        if not isinstance(version, int) or isinstance(version, bool):
+            raise self.fail("schema must be an integer, such as 1.")
+        if version not in SUPPORTED_SCHEMAS:
+            supported = ", ".join(str(number) for number in SUPPORTED_SCHEMAS)
+            raise AnsibleParserError(
+                message=f"Role metadata file {self.path!r} has schema {version!r}, which this "
+                "Saltbox checkout doesn't read.",
+                help_text=f"Update Saltbox. This plugin reads schema versions {supported}.",
+            )
+        self.keys(
+            data,
+            "The file",
+            {"schema", "instances", "paths", "renamed_from"},
+        )
+        result: dict[str, Any] = {}
+
+        instances = self.mapping(data.get("instances"), "instances")
+        self.keys(instances, "instances", {"single", "multi"})
+        if len(instances) != 1:
+            raise self.fail("instances must have exactly one of single and multi.")
+        if "single" in instances:
+            self.single = True
+            result[f"{role}_name"] = self.instance_name(
+                instances["single"], "instances.single"
+            )
+        else:
+            names = instances["multi"]
+            if not isinstance(names, list):
+                raise self.fail("instances.multi must be a list.")
+            if len(set(map(str, names))) != len(names):
+                raise self.fail("instances.multi must not repeat a name.")
+            result[f"{role}_instances"] = [
+                self.instance_name(name, "instances.multi") for name in names
+            ]
+
+        name = f"{{{{ {role}_name }}}}"
+        if "paths" in data:
+            result.update(self.paths(data["paths"], name))
+
+        if "renamed_from" in data:
+            self.renamed_from(self.non_empty_mapping(data, "renamed_from"))
+        return result
+
+    def renamed_from(self, renamed: Mapping[str, Any]) -> None:
+        role = self.role
+        for new_name, old_names in renamed.items():
+            if (
+                not isinstance(new_name, str)
+                or not _ROLE_NAME.match(new_name)
+                or not new_name.startswith(f"{role}_")
+            ):
+                raise self.fail(
+                    f"renamed_from key {new_name!r} must be a variable of {role}."
                 )
-            data = combine_vars(data, new_data)
+            where = f"renamed_from.{new_name}"
+            if not isinstance(old_names, list) or not old_names:
+                raise self.fail(f"{where} must be a non-empty list.")
+            seen = set()
+            for old in old_names:
+                old = self.mapping(old, f"Each entry of {where}")
+                self.keys(old, f"An entry of {where}", {"name"})
+                old_name = old.get("name")
+                if not isinstance(old_name, str) or not _ROLE_NAME.match(old_name):
+                    raise self.fail(
+                        f"Each entry of {where} needs a variable name in name."
+                    )
+                if old_name in seen:
+                    raise self.fail(f"{where} lists {old_name} twice.")
+                seen.add(old_name)
+
+    def paths(self, paths: Any, name: str) -> dict[str, Any]:
+        role = self.role
+        paths = self.mapping(paths, "paths")
+        if "shared_with" in paths:
+            self.keys(paths, "paths", {"shared_with"})
+            owner = paths["shared_with"]
+            if not isinstance(owner, str) or not _ROLE_NAME.match(owner):
+                raise self.fail("paths.shared_with must be a role name.")
+            self.shared_with = owner
+            folder = f"{{{{ lookup('role_var', '_paths_folder', role='{owner}') }}}}"
+            location = (
+                f"{{{{ lookup('role_var', '_paths_location', role='{owner}') }}}}"
+            )
+            return {
+                f"{role}_role_paths_folder": trust_as_template(folder),
+                f"{role}_role_paths_location": trust_as_template(location),
+            }
+        self.keys(paths, "paths", {"folder", "location"})
+        for key in ("folder", "location"):
+            if key not in paths:
+                raise self.fail(f"paths needs {key}, or shared_with instead.")
+        self.own_paths = True
+        translations = {
+            "appdata": "{{ server_appdata_path }}",
+            "name": name,
+            "folder": f"{{{{ {role}_role_paths_folder }}}}",
+        }
+        folder = self.render(
+            paths["folder"],
+            "paths.folder",
+            translations,
+            _ROLE_FOLDER,
+            "folder",
+        )
+        location = self.render(
+            paths["location"],
+            "paths.location",
+            translations,
+            _ROLE_LOCATION,
+            "location",
+        )
+        return {
+            f"{role}_role_paths_folder": folder,
+            f"{role}_role_paths_location": location,
+        }
+
+
+def _check_references(files: Mapping[str, _Metadata]) -> None:
+    """Check the rule that spans files: shared_with targets."""
+    for metadata in files.values():
+        owner = metadata.shared_with
+        if owner is not None:
+            target = files.get(owner)
+            if target is None or not target.single or not target.own_paths:
+                raise metadata.fail(
+                    f"paths.shared_with names {owner}, which must be a single-instance "
+                    "role with its own folder and location."
+                )
+
+
+def _load_metadata(loader: DataLoader, roles_paths: tuple[str, ...]) -> dict[str, Any]:
+    data: dict[str, Any] = {"saltbox_role_metadata_schemas": list(SUPPORTED_SCHEMAS)}
+    files: dict[str, _Metadata] = {}
+    for role, found in _metadata_files(roles_paths):
+        content = loader.load_from_file(found, cache="all", unsafe=True)
+        metadata = files[role] = _Metadata(role, found, content)
+        data.update(metadata.variables())
+    _check_references(files)
     return data
 
 
 class VarsModule(BaseVarsPlugin):
-    """Return the merged role defaults as variables of the all group."""
+    """Return the role metadata, and optionally the role defaults, for the all group."""
 
     REQUIRES_ENABLED = True
     is_stateless = True
@@ -117,7 +412,7 @@ class VarsModule(BaseVarsPlugin):
         entities: list[Host | Group] | Host | Group,
         cache: bool = True,
     ) -> dict[str, Any]:
-        """Return the role defaults for the all group of the Saltbox inventory."""
+        """Return the variables for the all group of the Saltbox inventory."""
         if not isinstance(entities, list):
             entities = [entities]
         if not any(
@@ -129,10 +424,22 @@ class VarsModule(BaseVarsPlugin):
         if not _is_inventory_dir(path):
             return {}
 
+        load_defaults = bool(self.get_option("load_defaults"))
         configured = self.get_option("roles_paths") or DEFAULT_ROLES_PATHS
         roles_paths = tuple(os.path.realpath(roles_path) for roles_path in configured)
+        metadata_configured = (
+            self.get_option("metadata_roles_paths") or C.DEFAULT_ROLES_PATH
+        )
+        metadata_paths = tuple(
+            os.path.realpath(roles_path) for roles_path in metadata_configured
+        )
+        key = (load_defaults, roles_paths, metadata_paths)
         try:
-            return _LOADED[roles_paths]
+            return _LOADED[key]
         except KeyError:
-            result = _LOADED[roles_paths] = _load(loader, roles_paths)
-            return result
+            pass
+        defaults = _load_defaults(loader, roles_paths) if load_defaults else {}
+        result = _LOADED[key] = combine_vars(
+            defaults, _load_metadata(loader, metadata_paths)
+        )
+        return result

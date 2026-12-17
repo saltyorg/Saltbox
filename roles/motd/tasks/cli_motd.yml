@@ -24,20 +24,26 @@
     - name: Build emby_info dict
       ansible.builtin.include_tasks: subtasks/emby_info.yml
       vars:
-        emby_name: "{{ item }}"
+        emby_name: "{{ emby_instance }}"
       loop: "{{ emby_instances | default(['emby']) }}"
+      loop_control:
+        loop_var: emby_instance
 
     - name: Build jellyfin_info dict
       ansible.builtin.include_tasks: subtasks/jellyfin_info.yml
       vars:
-        jellyfin_name: "{{ item }}"
+        jellyfin_name: "{{ jellyfin_instance }}"
       loop: "{{ jellyfin_instances | default(['jellyfin']) }}"
+      loop_control:
+        loop_var: jellyfin_instance
 
     - name: Build qbittorrent_info dict
       ansible.builtin.include_tasks: subtasks/qbittorrent_info.yml
       vars:
-        qbittorrent_name: "{{ item }}"
+        qbittorrent_name: "{{ qbittorrent_instance }}"
       loop: "{{ qbittorrent_instances | default(['qbittorrent']) }}"
+      loop_control:
+        loop_var: qbittorrent_instance
 
     - name: Import 'motd.yml' template
       ansible.builtin.template:

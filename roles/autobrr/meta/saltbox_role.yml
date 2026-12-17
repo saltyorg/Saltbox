@@ -1,0 +1,7 @@
+---
+schema: 1
+instances:
+  single: "autobrr"
+paths:
+  folder: "{name}"
+  location: "{appdata}/{folder}"
