@@ -1,0 +1,38 @@
+# The per-instance-overrides case run with the plugin settings of Saltbox's ansible.cfg.
+---
+config: saltbox
+localhost:
+  sonarr_instances:
+  - "sonarr"
+  - "sonarr-4k"
+  sonarr_4k_paths_location: "/data/s4k"
+  sabnzbd_paths_location: "/data/sab"
+  petio_paths_location: "/data/petio"
+  lidarr_instances:
+  - "lidarr"
+  - "lidarr-flac"
+  lidarr-flac_paths_location: "/data/flac"
+expect:
+  arcane:
+    instances:
+      arcane: "/opt/arcane"
+  authelia:
+    instances:
+      authelia: "/opt/authelia"
+  authentik:
+    instances:
+      authentik: "/opt/authentik"
+  lidarr:
+    instances:
+      lidarr: "/opt/lidarr"
+      lidarr-flac: "/data/flac"
+  petio:
+    instances:
+      petio: "/data/petio"
+  sabnzbd:
+    instances:
+      sabnzbd: "/data/sab"
+  sonarr:
+    instances:
+      sonarr: "/opt/sonarr"
+      sonarr-4k: "/data/s4k"
