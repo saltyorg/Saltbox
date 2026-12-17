@@ -25,5 +25,5 @@
     headers:
       X-Setup-Token: "{{ portainer_init_setup_token }}"
     body_format: json
-    body: {"Username": "{{ user.name }}", "Password": "{{ user.pass | string }}"}
+    body: {"Username": "{{ lookup('role_var', '_admin_username', role='portainer') | string }}", "Password": "{{ lookup('role_var', '_admin_password', role='portainer') | string }}"}
   no_log: true

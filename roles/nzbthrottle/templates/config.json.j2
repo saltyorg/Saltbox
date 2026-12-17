@@ -5,8 +5,8 @@
     "token": "{{ plex_auth_token | default('') }}"
   },
   "nzbget": {
-    "username": "{{ user.name }}",
-    "password": "{{ user.pass }}",
+    "username": "{{ lookup('role_var', '_web_username', role='nzbget') }}",
+    "password": "{{ lookup('role_var', '_web_password', role='nzbget') }}",
     "url": "http://{{ nzbget_name }}:6789",
     "speeds": {
       "1": 50000,

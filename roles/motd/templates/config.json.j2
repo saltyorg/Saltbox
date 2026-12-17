@@ -20,13 +20,13 @@
     "title_color": "LBLU"
   },
   "nzbget": {
-    "url": "https://{{ user.name }}:{{ user.pass }}@nzbget.{{ user.domain }}"
+    "url": "https://{{ lookup('role_var', '_web_login', role='nzbget') }}@nzbget.{{ user.domain }}"
   },
   "tautulli": {
       "url": "https://tautulli.{{ user.domain }}",
       "api_key": "SET_YOUR_API_KEY"
   },
   "rtorrent": {
-    "url": "https://{{ user.name }}:{{ user.pass }}@rutorrent.{{ user.domain }}"
+    "url": "https://{{ lookup('role_var', '_auth_username', role='traefik') }}:{{ lookup('role_var', '_auth_password', role='traefik') }}@rutorrent.{{ user.domain }}"
   }
 }

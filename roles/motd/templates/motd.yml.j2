@@ -134,8 +134,8 @@
 {% endif %}
     - name: {{ instance }}
       url: {{ lookup('role_var', '_web_url', role=service_name) + url_suffix }}
-      user: {{ user.name }}
-      password: {{ user.pass }}
+      user: {{ lookup('role_var', '_web_username', role=service_name, instance=instance, default=user.name) }}
+      password: {{ lookup('role_var', '_web_password', role=service_name, instance=instance, default=user.pass) }}
       enabled: true
 {% endfor %}
 {# Systemd service #}
