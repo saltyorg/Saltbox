@@ -8,6 +8,15 @@
 ##########################################################################
 ---
 ################################
+# Settings
+################################
+
+# Login for the account created when Autobrr is first installed. Changing these
+# later doesn't change the existing account.
+autobrr_role_admin_username: "{{ user.name }}"
+autobrr_role_admin_password: "{{ user.pass }}"
+
+################################
 # Paths
 ################################
 

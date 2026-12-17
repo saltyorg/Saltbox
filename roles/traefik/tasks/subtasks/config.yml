@@ -24,8 +24,8 @@
 - name: Create auth file
   community.general.htpasswd:
     path: "{{ server_appdata_path }}/traefik/auth"
-    name: "{{ user.name }}"
-    password: "{{ user.pass }}"
+    name: "{{ lookup('role_var', '_auth_username', role='traefik') }}"
+    password: "{{ lookup('role_var', '_auth_password', role='traefik') | string }}"
     owner: "{{ user.name }}"
     group: "{{ user.name }}"
     mode: "0664"

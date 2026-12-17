@@ -12,6 +12,11 @@
 ################################
 
 portainer_role_business_edition: false
+# Login for the administrator created when Portainer is first installed. The
+# password must be 12 to 72 characters, or the account isn't created. Changing
+# these later doesn't change the existing account.
+portainer_role_admin_username: "{{ user.name }}"
+portainer_role_admin_password: "{{ user.pass }}"
 
 ################################
 # Paths

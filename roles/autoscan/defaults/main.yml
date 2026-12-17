@@ -8,6 +8,15 @@
 ##########################################################################
 ---
 ################################
+# Settings
+################################
+
+# Login that protects Autoscan's webhooks. Written to Autoscan's config only
+# when it is first created; changing these later has no effect.
+autoscan_role_web_username: "{{ user.name }}"
+autoscan_role_web_password: "{{ user.pass }}"
+
+################################
 # Paths
 ################################
 
