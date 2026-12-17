@@ -1,0 +1,11 @@
+# A null schema: is read as a missing one, version 1.
+---
+file: |
+  schema:
+  announcements:
+    - date: "2027-02-11"
+      title: "Null version"
+      message: "Text."
+      conditions:
+        - folder: "/srv/example"
+expect: []

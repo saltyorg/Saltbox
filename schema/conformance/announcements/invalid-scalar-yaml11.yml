@@ -1,0 +1,33 @@
+# Scalar typing is YAML 1.1's, as Ansible's loader (PyYAML) reads it: plain yes, no, on
+# and off are bools, not role names, and 0755 is an integer. 1e3 is a string to YAML 1.1
+# (its floats need a dot), so it is a value that isn't a role name. The file isn't a
+# checkout's own, so the role rule doesn't run.
+---
+own: false
+file: |
+  announcements:
+    - date: "2027-05-01"
+      title: "yes"
+      message: "Text."
+      conditions:
+        - role: yes
+    - date: "2027-05-02"
+      title: "off"
+      message: "Text."
+      conditions:
+        - role: off
+    - date: "2027-05-03"
+      title: "octal"
+      message: "Text."
+      conditions:
+        - role: 0755
+    - date: "2027-05-04"
+      title: "exponent"
+      message: "Text."
+      conditions:
+        - role: 1e3
+expect:
+  - {code: ANN-C010, entry: 1, at: "conditions[0].role"}
+  - {code: ANN-C010, entry: 2, at: "conditions[0].role"}
+  - {code: ANN-C010, entry: 3, at: "conditions[0].role"}
+  - {code: ANN-C025, entry: 4, at: "conditions[0].role"}

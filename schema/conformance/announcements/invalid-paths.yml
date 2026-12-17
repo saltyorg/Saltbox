@@ -1,0 +1,133 @@
+# Paths and patterns: absolute, or a placeholder as the whole first component; no
+# empty, . or .. component; only {appdata} and {role:<name>}, only first; a role name
+# is a lower-case letter, then lower-case letters, digits and _.
+---
+file: |
+  announcements:
+    - date: "2027-05-01"
+      title: "relative"
+      message: "Text."
+      conditions:
+        - folder: "opt/example"
+    - date: "2027-05-02"
+      title: "placeholder with a suffix"
+      message: "Text."
+      conditions:
+        - folder: "{appdata}-old/example"
+    - date: "2027-05-03"
+      title: "capitalised placeholder"
+      message: "Text."
+      conditions:
+        - file: "{Appdata}/example"
+    - date: "2027-05-04"
+      title: "double slash"
+      message: "Text."
+      conditions:
+        - folder: "/opt//example"
+    - date: "2027-05-05"
+      title: "trailing slash"
+      message: "Text."
+      conditions:
+        - file: "/opt/example/"
+    - date: "2027-05-06"
+      title: "root alone"
+      message: "Text."
+      conditions:
+        - folder: "/"
+    - date: "2027-05-07"
+      title: "dot"
+      message: "Text."
+      conditions:
+        - folder: "/opt/./example"
+    - date: "2027-05-08"
+      title: "dot dot"
+      message: "Text."
+      conditions:
+        - folder_match: "{appdata}/../example"
+    - date: "2027-05-09"
+      title: "unknown placeholder"
+      message: "Text."
+      conditions:
+        - folder: "{home}/example"
+    - date: "2027-05-10"
+      title: "appdata with an argument"
+      message: "Text."
+      conditions:
+        - folder: "{appdata:x}/example"
+    - date: "2027-05-11"
+      title: "placeholder later"
+      message: "Text."
+      conditions:
+        - folder: "/srv/{appdata}"
+    - date: "2027-05-12"
+      title: "placeholder inside a component"
+      message: "Text."
+      conditions:
+        - file: "{appdata}/{role:sonarr}.bak"
+    - date: "2027-05-13"
+      title: "unknown placeholder later"
+      message: "Text."
+      conditions:
+        - folder: "/srv/{some_word}"
+    - date: "2027-05-14"
+      title: "placeholder in a regex"
+      message: "Text."
+      conditions:
+        - folder_match: "{appdata}/a{b}"
+    - date: "2027-05-15"
+      title: "capital in a role"
+      message: "Text."
+      conditions:
+        - role: "Sonarr"
+    - date: "2027-05-16"
+      title: "digit first"
+      message: "Text."
+      conditions:
+        - role: "1sonarr"
+    - date: "2027-05-17"
+      title: "underscore first"
+      message: "Text."
+      conditions:
+        - role: "_sonarr"
+    - date: "2027-05-18"
+      title: "dash in a role"
+      message: "Text."
+      conditions:
+        - role: "sonarr-uhd"
+    - date: "2027-05-19"
+      title: "dash in a role placeholder"
+      message: "Text."
+      conditions:
+        - folder: "{role:sonarr-uhd}/example"
+    - date: "2027-05-20"
+      title: "empty role placeholder"
+      message: "Text."
+      conditions:
+        - folder: "{role:}/example"
+    - date: "2027-05-21"
+      title: "placeholder as a role"
+      message: "Text."
+      conditions:
+        - role: "{name}"
+expect:
+  - {code: ANN-C020, entry: 1, at: "conditions[0].folder"}
+  - {code: ANN-C020, entry: 2, at: "conditions[0].folder"}
+  - {code: ANN-C020, entry: 3, at: "conditions[0].file"}
+  - {code: ANN-C021, entry: 4, at: "conditions[0].folder"}
+  - {code: ANN-C021, entry: 5, at: "conditions[0].file"}
+  - {code: ANN-C021, entry: 6, at: "conditions[0].folder"}
+  - {code: ANN-C022, entry: 7, at: "conditions[0].folder"}
+  - {code: ANN-C022, entry: 8, at: "conditions[0].folder_match"}
+  - {code: ANN-C023, entry: 9, at: "conditions[0].folder"}
+  - {code: ANN-C023, entry: 10, at: "conditions[0].folder"}
+  - {code: ANN-C024, entry: 11, at: "conditions[0].folder"}
+  - {code: ANN-C024, entry: 12, at: "conditions[0].file"}
+  - {code: ANN-C024, entry: 13, at: "conditions[0].folder"}
+  - {code: ANN-C024, entry: 14, at: "conditions[0].folder_match"}
+  - {code: ANN-C025, entry: 15, at: "conditions[0].role"}
+  - {code: ANN-C025, entry: 16, at: "conditions[0].role"}
+  - {code: ANN-C025, entry: 17, at: "conditions[0].role"}
+  - {code: ANN-C025, entry: 18, at: "conditions[0].role"}
+  - {code: ANN-C025, entry: 19, at: "conditions[0].folder"}
+  - {code: ANN-C025, entry: 20, at: "conditions[0].folder"}
+  - {code: ANN-C025, entry: 21, at: "conditions[0].role"}

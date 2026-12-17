@@ -1,0 +1,12 @@
+# A known tag on another kind of node, here the mapping tag !!python/dict on
+# a list, is a node the loader doesn't construct and fails the whole file.
+---
+file: |
+  announcements:
+    - date: "2027-08-04"
+      title: "A dict tag on a list"
+      message: "Text."
+      conditions:
+        - folder: !!python/dict ["/srv/example"]
+expect:
+  - {code: ANN-F004}

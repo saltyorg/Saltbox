@@ -1,0 +1,6 @@
+# YAML that doesn't parse: the whole file fails to load, reported once for the file.
+---
+file: |
+  announcements: [
+expect:
+  - {code: ANN-F001}

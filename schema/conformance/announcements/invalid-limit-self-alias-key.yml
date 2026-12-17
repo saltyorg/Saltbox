@@ -1,0 +1,11 @@
+# An alias inside its own anchor as a mapping key: a collection as a key,
+# which no reader accepts.
+---
+file: |
+  loop: &loop {? *loop : "x"}
+  announcements:
+    - date: "2027-09-01"
+      title: "Within the limits"
+      message: "Text."
+expect:
+  - {code: ANN-F001}

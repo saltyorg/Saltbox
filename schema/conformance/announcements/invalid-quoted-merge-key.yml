@@ -1,0 +1,11 @@
+# A quoted "<<" key isn't a merge key: it is an ordinary key, and an unknown
+# one.
+---
+file: |
+  announcements:
+    - "<<": "x"
+      date: "2027-04-10"
+      title: "A quoted merge key"
+      message: "Text."
+expect:
+  - {code: ANN-E004, entry: 1, at: "<<"}

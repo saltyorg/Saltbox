@@ -1,0 +1,29 @@
+# Each entry has a date, a title and a message, the date a real YYYY-MM-DD, and no two
+# entries share a date and title. A null entry has none of them; a blank title is missing.
+---
+file: |
+  announcements:
+    - ~
+    - date: "2027-04-13"
+      title: "   "
+      message: "Text."
+    - date: "2027-02-30"
+      title: "Not a calendar date"
+      message: "Text."
+    - date: "27-04-14"
+      title: "Short year"
+      message: "Text."
+    - date: "2027-04-15"
+      title: "Twice"
+      message: "Text."
+    - date: "2027-04-15"
+      title: "Twice"
+      message: "Other text."
+expect:
+  - {code: ANN-E001, entry: 1, at: date}
+  - {code: ANN-E001, entry: 1, at: title}
+  - {code: ANN-E001, entry: 1, at: message}
+  - {code: ANN-E001, entry: 2, at: title}
+  - {code: ANN-E002, entry: 3}
+  - {code: ANN-E002, entry: 4}
+  - {code: ANN-E003, entry: 6}

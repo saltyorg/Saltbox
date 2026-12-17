@@ -1,0 +1,11 @@
+# A required migration names its tag.
+---
+file: |
+  announcements:
+    - date: "2027-04-20"
+      title: "Required without a tag"
+      message: "Text."
+      migration:
+        required: true
+expect:
+  - {code: ANN-E030, entry: 1}

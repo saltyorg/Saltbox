@@ -1,0 +1,22 @@
+# Nesting at the limit: a condition in conditions is at depth 1, and each any, all or not
+# puts its members one deeper, so the role here is at depth 4.
+---
+file: |
+  announcements:
+    - date: "2027-02-20"
+      title: "Depth four"
+      message: "Text."
+      conditions:
+        - not:
+            any:
+              - all:
+                  - folder: "/srv/example"
+    - date: "2027-02-21"
+      title: "Depth four through not"
+      message: "Text."
+      conditions:
+        - not:
+            not:
+              not:
+                folder: "/srv/example"
+expect: []

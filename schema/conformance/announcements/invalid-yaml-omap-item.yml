@@ -1,0 +1,12 @@
+# Each item of an !!omap is a mapping of one key: Ansible's YAML loader refuses
+# one of two keys, and the whole file fails.
+---
+file: |
+  announcements:
+    - date: "2027-04-07"
+      title: "An ordered map"
+      message: "Text."
+      migration: !!omap
+        - {required: true, tag: "v2"}
+expect:
+  - {code: ANN-F004}

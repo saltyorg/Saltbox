@@ -1,0 +1,11 @@
+# An alias inside its own anchor, in a key sb ignores: the value would hold
+# itself, so the whole file fails.
+---
+file: |
+  loop: &loop [*loop]
+  announcements:
+    - date: "2027-09-01"
+      title: "Within the limits"
+      message: "Text."
+expect:
+  - {code: ANN-F001}

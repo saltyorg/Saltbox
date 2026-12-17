@@ -1,0 +1,49 @@
+# Regex components that don't compile: syntax errors, a Unicode class (Unicode is off),
+# an alternation that would escape the anchors, the 64 KiB compiled size, and nesting
+# past 200.
+---
+file: |
+  announcements:
+    - date: "2027-03-22"
+      title: "Unclosed group"
+      message: "Text."
+      conditions:
+        - folder_match: "/srv/(a"
+    - date: "2027-03-23"
+      title: "Unopened group"
+      message: "Text."
+      conditions:
+        - folder_match: "/srv/a)|(?:.*"
+    - date: "2027-03-24"
+      title: "Bad repetition range"
+      message: "Text."
+      conditions:
+        - file_match: "{appdata}/x/a{2,1}"
+    - date: "2027-03-25"
+      title: "Unicode class"
+      message: "Text."
+      conditions:
+        - folder_match: "/srv/\\p{L}+"
+    - date: "2027-03-26"
+      title: "Unclosed class"
+      message: "Text."
+      conditions:
+        - folder_match: "/srv/a[b"
+    - date: "2027-03-27"
+      title: "Too big"
+      message: "Text."
+      conditions:
+        - folder_match: "/srv/.{0,50000}"
+    - date: "2027-03-28"
+      title: "Nested too deep"
+      message: "Text."
+      conditions:
+        - folder_match: "/srv/a*********************************************************************************************************************************************************************************************************"
+expect:
+  - {code: ANN-C030, entry: 1, at: "conditions[0].folder_match"}
+  - {code: ANN-C030, entry: 2, at: "conditions[0].folder_match"}
+  - {code: ANN-C030, entry: 3, at: "conditions[0].file_match"}
+  - {code: ANN-C030, entry: 4, at: "conditions[0].folder_match"}
+  - {code: ANN-C030, entry: 5, at: "conditions[0].folder_match"}
+  - {code: ANN-C031, entry: 6, at: "conditions[0].folder_match"}
+  - {code: ANN-C032, entry: 7, at: "conditions[0].folder_match"}

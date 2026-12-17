@@ -1,0 +1,52 @@
+# Markdown that neither Markdown rule reports, in the dialect sb reads (CommonMark
+# as pulldown-cmark 0.13 parses it, with its extensions): math, autolinks, entities
+# and code aren't HTML; labels match after case folding and whitespace collapsing;
+# footnote references and shortcuts aren't reference links.
+---
+file: |
+  announcements:
+    - date: "2027-07-01"
+      title: "Math"
+      message: "Inline $<b>x</b>$ and display $$<i>y</i>$$."
+    - date: "2027-07-02"
+      title: "Autolinks"
+      message: "See <https://example.com> and <someone@example.com>."
+    - date: "2027-07-03"
+      title: "Entities"
+      message: "Write &lt;b&gt; and &#60;i&#62; as text."
+    - date: "2027-07-04"
+      title: "Fenced code"
+      message: |
+        ```
+        <div>code</div>
+        ```
+    - date: "2027-07-05"
+      title: "Footnotes"
+      message: |
+        A note[^n] and another[^missing].
+
+        [^n]: The note.
+    - date: "2027-07-06"
+      title: "Labels"
+      message: |
+        See [the guide][The   Guide], [GUIDE][] and [x][STRASSE].
+
+        [the guide]: https://example.com
+        [guide]: https://example.com
+        [straße]: https://example.com
+    - date: "2027-07-07"
+      title: "Shortcut"
+      message: "A [shortcut] alone."
+    - date: "2027-07-08"
+      title: "Extensions"
+      message: |
+        > [!NOTE]
+        > A note.
+
+        - [x] ~~done~~
+        - [ ] open
+
+        | a | b |
+        | - | - |
+        | 1 | 2 |
+expect: []

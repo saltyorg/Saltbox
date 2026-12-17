@@ -1,0 +1,5 @@
+# A file with no entries: an empty file, comments only.
+---
+file: |
+  # No announcements yet.
+expect: []
