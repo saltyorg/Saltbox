@@ -8,12 +8,6 @@
 ##########################################################################
 ---
 ################################
-# Basics
-################################
-
-error_pages_name: error-pages
-
-################################
 # Config
 ################################
 
@@ -42,7 +36,7 @@ error_pages_role_docker_envs: "{{ lookup('role_var', '_docker_envs_default', rol
 
 # Volumes
 error_pages_role_docker_volumes_default:
-  - "{{ server_appdata_path }}/error-pages:/opt/html"
+  - "{{ lookup('role_var', '_paths_location', role='error_pages') }}:/opt/html"
 error_pages_role_docker_volumes_custom: []
 error_pages_role_docker_volumes: "{{ lookup('role_var', '_docker_volumes_default', role='error_pages')
                                      + lookup('role_var', '_docker_volumes_custom', role='error_pages') }}"

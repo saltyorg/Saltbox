@@ -8,20 +8,12 @@
 ##########################################################################
 ---
 ################################
-# Basics
-################################
-
-diun_name: diun
-
-################################
 # Paths
 ################################
 
-diun_role_paths_folder: "{{ diun_name }}"
-diun_role_paths_location: "{{ server_appdata_path }}/{{ diun_role_paths_folder }}"
 diun_role_paths_folders_list:
-  - "{{ diun_role_paths_location }}"
-  - "{{ diun_role_paths_location }}/data"
+  - "{{ lookup('role_var', '_paths_location', role='diun') }}"
+  - "{{ lookup('role_var', '_paths_location', role='diun') }}/data"
 
 ################################
 # Docker
