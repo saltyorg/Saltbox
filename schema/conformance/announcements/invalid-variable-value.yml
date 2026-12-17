@@ -1,0 +1,30 @@
+# A variable value that is a plain YAML 1.1 bool or a list isn't a string; an empty or
+# null one is empty.
+---
+file: |
+  announcements:
+    - date: "2027-06-21"
+      title: "bool"
+      message: "Text."
+      conditions:
+        - variable: yes
+    - date: "2027-06-22"
+      title: "list"
+      message: "Text."
+      conditions:
+        - variable: [a]
+    - date: "2027-06-23"
+      title: "empty"
+      message: "Text."
+      conditions:
+        - variable: ""
+    - date: "2027-06-24"
+      title: "null"
+      message: "Text."
+      conditions:
+        - variable:
+expect:
+  - {code: ANN-C010, entry: 1, at: "conditions[0].variable"}
+  - {code: ANN-C010, entry: 2, at: "conditions[0].variable"}
+  - {code: ANN-C005, entry: 3, at: "conditions[0].variable"}
+  - {code: ANN-C005, entry: 4, at: "conditions[0].variable"}

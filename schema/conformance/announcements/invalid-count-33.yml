@@ -1,0 +1,121 @@
+# Past the condition limit: 33 leaves; an any and its 32 members; 17 nots and their
+# members, 34 in all. The count is the entry's, reported at conditions.
+---
+file: |
+  announcements:
+    - date: "2027-03-04"
+      title: "33 conditions"
+      message: "Text."
+      conditions:
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+        - folder: "/srv/example"
+    - date: "2027-03-05"
+      title: "One any with 32 members"
+      message: "Text."
+      conditions:
+        - any:
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+            - folder: "/srv/example"
+    - date: "2027-03-06"
+      title: "17 nots"
+      message: "Text."
+      conditions:
+        - not:
+            folder: "/srv/example"
+        - not:
+            folder: "/srv/example"
+        - not:
+            folder: "/srv/example"
+        - not:
+            folder: "/srv/example"
+        - not:
+            folder: "/srv/example"
+        - not:
+            folder: "/srv/example"
+        - not:
+            folder: "/srv/example"
+        - not:
+            folder: "/srv/example"
+        - not:
+            folder: "/srv/example"
+        - not:
+            folder: "/srv/example"
+        - not:
+            folder: "/srv/example"
+        - not:
+            folder: "/srv/example"
+        - not:
+            folder: "/srv/example"
+        - not:
+            folder: "/srv/example"
+        - not:
+            folder: "/srv/example"
+        - not:
+            folder: "/srv/example"
+        - not:
+            folder: "/srv/example"
+expect:
+  - {code: ANN-C007, entry: 1, at: conditions}
+  - {code: ANN-C007, entry: 2, at: conditions}
+  - {code: ANN-C007, entry: 3, at: conditions}

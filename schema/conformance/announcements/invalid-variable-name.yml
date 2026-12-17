@@ -1,0 +1,48 @@
+# A variable value that isn't a variable name: a digit, space, dot, hyphen or non-ASCII
+# letter where the name doesn't allow it, braces, and 256 bytes.
+---
+file: |
+  announcements:
+    - date: "2027-06-11"
+      title: "digit first"
+      message: "Text."
+      conditions:
+        - variable: "1abc"
+    - date: "2027-06-12"
+      title: "space"
+      message: "Text."
+      conditions:
+        - variable: "a b"
+    - date: "2027-06-13"
+      title: "dot"
+      message: "Text."
+      conditions:
+        - variable: "a.b"
+    - date: "2027-06-14"
+      title: "hyphen first"
+      message: "Text."
+      conditions:
+        - variable: "-a"
+    - date: "2027-06-15"
+      title: "non-ASCII"
+      message: "Text."
+      conditions:
+        - variable: "été"
+    - date: "2027-06-16"
+      title: "braces"
+      message: "Text."
+      conditions:
+        - variable: "a{b}"
+    - date: "2027-06-17"
+      title: "256 bytes"
+      message: "Text."
+      conditions:
+        - variable: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+expect:
+  - {code: ANN-C060, entry: 1, at: "conditions[0].variable"}
+  - {code: ANN-C060, entry: 2, at: "conditions[0].variable"}
+  - {code: ANN-C060, entry: 3, at: "conditions[0].variable"}
+  - {code: ANN-C060, entry: 4, at: "conditions[0].variable"}
+  - {code: ANN-C060, entry: 5, at: "conditions[0].variable"}
+  - {code: ANN-C060, entry: 6, at: "conditions[0].variable"}
+  - {code: ANN-C060, entry: 7, at: "conditions[0].variable"}

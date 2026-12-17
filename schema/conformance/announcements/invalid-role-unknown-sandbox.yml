@@ -1,0 +1,30 @@
+# Sandbox's own file sees Sandbox's roles, then Saltbox's, then each one's
+# roles_retired/. A role none of them has is unknown.
+---
+repo: sandbox
+roles:
+  saltbox:
+    sonarr: {schema: 1, instances: {multi: ["sonarr"]}}
+  saltbox_retired:
+    delugevpn: {schema: 1, retired: "2027-01-05", instances: {single: "delugevpn"}}
+  sandbox:
+    lumen: {schema: 1, instances: {multi: ["lumen"]}}
+  sandbox_retired:
+    example: {schema: 1, retired: "2027-01-06", instances: {single: "example"}}
+file: |
+  announcements:
+    - date: "2027-06-04"
+      title: "Sandbox and Saltbox roles"
+      message: "Text."
+      conditions:
+        - role: lumen
+        - role: sonarr
+        - role: example
+        - role: delugevpn
+    - date: "2027-06-05"
+      title: "A role nowhere"
+      message: "Text."
+      conditions:
+        - role: plex
+expect:
+  - {code: ANN-C050, entry: 2, at: "conditions[0].role"}

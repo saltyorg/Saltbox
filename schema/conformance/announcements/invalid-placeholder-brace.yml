@@ -1,0 +1,26 @@
+# A placeholder's shape has no } after its colon, so a first component with one
+# more } is of no placeholder's shape: ANN-C020, not a role name's ANN-C025 or an
+# unknown placeholder's ANN-C023. After the first component it is still text of a
+# placeholder's shape (ANN-C024).
+---
+file: |
+  announcements:
+    - date: "2027-09-11"
+      title: "brace in a role name"
+      message: "Text."
+      conditions:
+        - folder: "{role:a}b}/example"
+    - date: "2027-09-12"
+      title: "brace after an appdata colon"
+      message: "Text."
+      conditions:
+        - folder: "{appdata:x}y}"
+    - date: "2027-09-13"
+      title: "brace after a later placeholder"
+      message: "Text."
+      conditions:
+        - folder: "/srv/{a}b}"
+expect:
+  - {code: ANN-C020, entry: 1, at: "conditions[0].folder"}
+  - {code: ANN-C020, entry: 2, at: "conditions[0].folder"}
+  - {code: ANN-C024, entry: 3, at: "conditions[0].folder"}

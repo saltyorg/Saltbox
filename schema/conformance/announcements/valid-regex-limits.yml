@@ -1,0 +1,17 @@
+# Regex components within the limits: a name pattern well under the 64 KiB compiled
+# size, and a component nested exactly 200 deep as regex-syntax counts it (each
+# repetition operator is a level).
+---
+file: |
+  announcements:
+    - date: "2027-03-20"
+      title: "Size within the limit"
+      message: "Text."
+      conditions:
+        - folder_match: "/srv/[a-z0-9._-]{1,255}"
+    - date: "2027-03-21"
+      title: "Nesting at the limit"
+      message: "Text."
+      conditions:
+        - folder_match: "/srv/a********************************************************************************************************************************************************************************************************"
+expect: []

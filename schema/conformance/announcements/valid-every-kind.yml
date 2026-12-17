@@ -1,0 +1,63 @@
+# Every kind and both placeholders, valid: the spec's examples, literal and regex
+# components, braces that aren't a placeholder, and roles found in roles/ and in
+# roles_retired/. A pattern component with an escape (a\.b) is a regex, so it gets no
+# "use folder" hint.
+---
+roles:
+  saltbox:
+    sonarr: {schema: 1, instances: {multi: ["sonarr"]}}
+    plex_auth: {schema: 1, instances: {single: "plex_auth"}}
+    sonarr4k: {schema: 1, instances: {single: "sonarr4k"}}
+  saltbox_retired:
+    delugevpn: {schema: 1, retired: "2027-01-05", instances: {single: "delugevpn"}}
+    qbittorrentvpn: {schema: 1, retired: "2027-01-05", instances: {multi: ["qbittorrentvpn"]}}
+file: |
+  announcements:
+    - date: "2027-01-10"
+      title: "Removed roles: binhex torrent clients"
+      conditions:
+        - any:
+            - role: delugevpn
+            - role: qbittorrentvpn
+      message: |
+        Text.
+    - date: "2027-01-11"
+      title: "Old layout"
+      conditions:
+        - folder_match: "{appdata}/(delugevpn|qbittorrentvpn)\\d*"
+      message: "Text."
+    - date: "2027-01-12"
+      title: "Move your data"
+      conditions:
+        - folder: "{appdata}/rutorrent"
+        - not:
+            folder: "{appdata}/rtorrent-rutorrent"
+      message: "Text."
+    - date: "2027-01-13"
+      title: "Sonarr config change"
+      conditions:
+        - file: "{role:sonarr}/config.xml"
+      message: "Text."
+    - date: "2027-01-14"
+      title: "Every kind"
+      message: "Text."
+      conditions:
+        - folder: "/srv/example"
+        - file: "/srv/example/settings.json"
+        - folder_match: "/srv/sonarr-uhd/backups?"
+        - file_match: "{role:sonarr}/logs/.*\\.txt"
+        - role: sonarr
+        - all:
+            - folder: "{appdata}"
+            - folder: "{role:plex_auth}"
+        - any:
+            - role: sonarr4k
+            - file_match: "/srv/a\\.b"
+    - date: "2027-01-15"
+      title: "Braces that are text or regex syntax"
+      message: "Text."
+      conditions:
+        - folder: "/srv/{Appdata}/{}/a}b{c"
+        - folder_match: "/srv/a{2,3}"
+        - file_match: "{appdata}/[a-z0-9._-]{1,255}/(?i)config\\.ya?ml"
+expect: []

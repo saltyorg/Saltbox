@@ -1,0 +1,7 @@
+# A version sb doesn't support is an error even when the file has no entries yet.
+---
+file: |
+  schema: 2
+  announcements: []
+expect:
+  - {code: ANN-F010}
