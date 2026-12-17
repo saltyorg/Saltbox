@@ -1,0 +1,10 @@
+---
+schema: 1
+instances:
+  multi: ["whisparr"]
+paths:
+  folder: "{name}"
+  location: "{appdata}/{folder}"
+renamed_from:
+  whisparr_role_paths_folder:
+    - {name: "whisparr_paths_folder"}
