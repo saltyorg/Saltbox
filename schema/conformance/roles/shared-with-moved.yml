@@ -1,0 +1,47 @@
+# A role that uses another role's appdata folder (paths.shared_with) follows that role
+# when the user moves it: quill by its per-instance location key, ledger by its role-level
+# folder key. The roles are invented and live only in this case.
+---
+roles:
+  quill:
+    schema: 1
+    instances:
+      single: "quill"
+    paths:
+      folder: "{name}"
+      location: "{appdata}/{folder}"
+  quill_sync:
+    schema: 1
+    instances:
+      single: "quill-sync"
+    paths:
+      shared_with: "quill"
+  ledger:
+    schema: 1
+    instances:
+      single: "ledger"
+    paths:
+      folder: "{name}"
+      location: "{appdata}/{folder}"
+  ledger_import:
+    schema: 1
+    instances:
+      single: "ledger-import"
+    paths:
+      shared_with: "ledger"
+localhost:
+  quill_paths_location: "/data/quill"
+  ledger_role_paths_folder: "books/ledger"
+expect:
+  quill:
+    instances:
+      quill: "/data/quill"
+  quill_sync:
+    instances:
+      quill-sync: "/data/quill"
+  ledger:
+    instances:
+      ledger: "/opt/books/ledger"
+  ledger_import:
+    instances:
+      ledger-import: "/opt/books/ledger"

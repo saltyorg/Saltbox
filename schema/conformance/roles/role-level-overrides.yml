@@ -1,0 +1,54 @@
+# Role-level folder and location keys, including Jinja in a user's value.
+---
+localhost:
+  server_root_path: "/mnt/local"
+  sonarr_instances:
+  - "sonarr"
+  - "sonarr4k"
+  sonarr_role_paths_folder: "arr/{{ sonarr_name }}"
+  arcane_role_paths_folder: "apps/arcane"
+  authentik_role_paths_location: "/data/authentik"
+  postgres_role_paths_folder: "pg"
+  redis_role_paths_location: "/data/redis"
+  grafana_role_paths_location: "/data/grafana"
+  mongodb_role_paths_folder: "mongodb-data"
+  nzbget_role_paths_folder: "usenet/nzbget"
+expect:
+  arcane:
+    instances:
+      arcane: "/mnt/local/opt/apps/arcane"
+    sb_unknown: "server_root_path"
+  authelia:
+    instances:
+      authelia: "/mnt/local/opt/authelia"
+    sb_unknown: "server_root_path"
+  authentik:
+    instances:
+      authentik: "/data/authentik"
+  grafana:
+    instances:
+      grafana: "/data/grafana"
+  mongodb:
+    instances:
+      mongo: "/mnt/local/opt/mongodb-data"
+    sb_unknown: "server_root_path"
+  nzbget:
+    instances:
+      nzbget: "/mnt/local/opt/usenet/nzbget"
+    sb_unknown: "server_root_path"
+  petio:
+    instances:
+      petio: "/mnt/local/opt/petio"
+    sb_unknown: "server_root_path"
+  postgres:
+    instances:
+      postgres: "/mnt/local/opt/pg"
+    sb_unknown: "server_root_path"
+  redis:
+    instances:
+      redis: "/data/redis"
+  sonarr:
+    instances:
+      sonarr: "/mnt/local/opt/arr/sonarr"
+      sonarr4k: "/mnt/local/opt/arr/sonarr4k"
+    sb_unknown: "server_root_path"
