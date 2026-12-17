@@ -1,0 +1,122 @@
+#########################################################################
+# Title:         Saltbox: Authentik | Version Check                     #
+# Author(s):     salty                                                  #
+# URL:           https://github.com/saltyorg/Saltbox                    #
+# --                                                                    #
+#########################################################################
+#                   GNU General Public License v3.0                     #
+#########################################################################
+---
+- name: Version Check | Get '{{ lookup('role_var', '_postgres_name', role='authentik') }}' container info
+  community.docker.docker_container_info:
+    name: "{{ lookup('role_var', '_postgres_name', role='authentik') }}"
+  register: authentik_version_check_postgres
+
+- name: Version Check | Compare the database with the configured image
+  when: (authentik_version_check_postgres.exists and authentik_version_check_postgres.container.State.Running)
+  block:
+    - name: Version Check | Check for the authentik version history
+      community.docker.docker_container_exec:
+        container: "{{ lookup('role_var', '_postgres_name', role='authentik') }}"
+        argv:
+          - "psql"
+          - "--username={{ authentik_version_check_db_user }}"
+          - "--dbname={{ lookup('role_var', '_postgres_docker_env_db', role='authentik') }}"
+          - "--no-psqlrc"
+          - "--tuples-only"
+          - "--no-align"
+          - "--command=SELECT count(*) FROM information_schema.tables WHERE table_name = 'authentik_version_history'"
+      register: authentik_version_check_table
+      changed_when: false
+      failed_when: false
+
+    - name: Version Check | Read the authentik version stored in the database
+      community.docker.docker_container_exec:
+        container: "{{ lookup('role_var', '_postgres_name', role='authentik') }}"
+        argv:
+          - "psql"
+          - "--username={{ authentik_version_check_db_user }}"
+          - "--dbname={{ lookup('role_var', '_postgres_docker_env_db', role='authentik') }}"
+          - "--no-psqlrc"
+          - "--tuples-only"
+          - "--no-align"
+          - "--command=SELECT version FROM authentik_version_history ORDER BY timestamp DESC LIMIT 1"
+      register: authentik_version_check_db
+      changed_when: false
+      failed_when: false
+      when: (((authentik_version_check_table.rc | default(1)) == 0) and ((authentik_version_check_table.stdout | trim) not in ['', '0']))
+
+    - name: Version Check | Record the authentik version stored in the database
+      ansible.builtin.set_fact:
+        authentik_version_check_db_version: "{{ (authentik_version_check_db.stdout | default('') | trim)
+                                             if ((authentik_version_check_db.rc | default(1)) == 0)
+                                             else '' }}"
+
+    - name: Version Check | Compare with the configured image
+      when: (authentik_version_check_db_version | regex_search('^[0-9]+[.][0-9]+') is not none)
+      block:
+        - name: Version Check | Pull '{{ lookup('role_var', '_docker_image', role='authentik') }}'
+          community.docker.docker_image_pull:
+            name: "{{ lookup('role_var', '_docker_image', role='authentik') }}"
+            pull: "{{ 'always' if (lookup('role_var', '_docker_image_pull', role='authentik') | bool) else 'not_present' }}"
+          register: authentik_version_check_pull
+          retries: "{{ ansible_retry_count if (not continuous_integration) else ansible_retry_count_ci }}"
+          delay: 10
+          until: authentik_version_check_pull is succeeded
+
+        - name: Version Check | Read the versions '{{ lookup('role_var', '_docker_image', role='authentik') }}' accepts
+          community.docker.docker_container:
+            name: "{{ authentik_name }}-version-check"
+            image: "{{ lookup('role_var', '_docker_image', role='authentik') }}"
+            entrypoint: ["python"]
+            command: ["-c", "import authentik as a; print(a.authentik_version()); f = getattr(a, 'authentik_version_family_previous', None); print(f() if f else '')"]
+            network_mode: "none"
+            log_driver: "json-file"
+            detach: false
+            cleanup: true
+            pull: false
+            state: started
+            container_default_behavior: compatibility
+          register: authentik_version_check_image
+
+        - name: Version Check | Record the versions the configured image accepts
+          ansible.builtin.set_fact:
+            authentik_version_check_image_version: "{{ authentik_version_check_lines[0] | default('') }}"
+            authentik_version_check_image_family: "{{ authentik_version_check_lines[0] | default('') | regex_search('^(\\d+)\\.(\\d+)', '\\1', '\\2')
+                                                      | default([], true) | map('int') | map('string') | join('.') }}"
+            authentik_version_check_previous_family: "{{ authentik_version_check_lines[1] | default('') | regex_search('^(\\d+)\\.(\\d+)', '\\1', '\\2')
+                                                         | default([], true) | map('int') | map('string') | join('.') }}"
+            authentik_version_check_db_family: "{{ authentik_version_check_db_version | regex_search('^(\\d+)\\.(\\d+)', '\\1', '\\2')
+                                                   | map('int') | map('string') | join('.') }}"
+          vars:
+            authentik_version_check_lines: "{{ (authentik_version_check_image.container.Output | default(''))
+                                               | regex_findall('(?m)^(\\d+\\.\\d+\\S*)\\s*$') }}"
+
+        - name: Version Check | Fail when the database is newer than the configured image
+          ansible.builtin.fail:
+            msg: >-
+              authentik's database was last used by authentik {{ authentik_version_check_db_version }}, which is newer than the
+              configured image '{{ lookup('role_var', '_docker_image', role='authentik') }}' ({{ authentik_version_check_image_version }}).
+              authentik can't go back to an older release, so it would refuse to start. Your current authentik containers were left running.
+              Set authentik_role_docker_image_tag in inventories/host_vars/localhost.yml to {{ authentik_version_check_db_family }} or newer,
+              or remove that setting if you added it, then run 'sb install authentik' again.
+          when:
+            - (authentik_version_check_previous_family | length > 0)
+            - (authentik_version_check_db_family not in [authentik_version_check_previous_family, authentik_version_check_image_family])
+            - (authentik_version_check_db_family is version(authentik_version_check_image_family, '>'))
+
+        - name: Version Check | Fail when releases would be skipped
+          ansible.builtin.fail:
+            msg: >-
+              authentik's database was last used by authentik {{ authentik_version_check_db_version }}, but the configured image
+              '{{ lookup('role_var', '_docker_image', role='authentik') }}' ({{ authentik_version_check_image_version }}) only upgrades from
+              authentik {{ authentik_version_check_previous_family }} or {{ authentik_version_check_image_family }}, so it would refuse to start.
+              Your current authentik containers were left running. Upgrade one release at a time: set authentik_role_docker_image_tag in
+              inventories/host_vars/localhost.yml to the authentik release after {{ authentik_version_check_db_family }}, run
+              'sb install authentik', and repeat with each newer release up to {{ authentik_version_check_previous_family }}.
+              Then remove that setting, or put back your own, and run 'sb install authentik' again.
+              The releases in between are listed at
+              https://docs.goauthentik.io/install-config/upgrade/?from={{ authentik_version_check_db_version }}&to={{ authentik_version_check_image_version }}
+          when:
+            - (authentik_version_check_previous_family | length > 0)
+            - (authentik_version_check_db_family not in [authentik_version_check_previous_family, authentik_version_check_image_family])
