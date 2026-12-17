@@ -63,12 +63,24 @@
         replace: ""
       vars:
         _sysctl_saltbox_keys: "{{ (sysctl_settings.keys() | list)
-                                  + (['net.core.netdev_budget_usecs'] if sysctl_netdev_budget_usecs_enabled else [])
+                                  + ['net.core.netdev_budget_usecs']
                                   + sysctl_remove_settings }}"
       when: sysctl_conf.stat.exists
 
-- name: sysctl | Reload sysctl settings.
+- name: sysctl | Check for '/usr/lib/systemd/systemd-sysctl'
+  ansible.builtin.stat:
+    path: /usr/lib/systemd/systemd-sysctl
+  register: systemd_sysctl_usr
+
+- name: sysctl | Reload sysctl settings
   ansible.builtin.command:
     argv:
-      - "sysctl"
-      - "--system"
+      - "{{ '/usr/lib/systemd/systemd-sysctl' if systemd_sysctl_usr.stat.exists else '/lib/systemd/systemd-sysctl' }}"
+  register: sysctl_reload
+
+- name: sysctl | Display sysctl reload warnings
+  ansible.builtin.debug:
+    msg: "{{ sysctl_reload.stderr_lines }}"
+  when:
+    - (sysctl_reload.stderr is defined)
+    - ((sysctl_reload.stderr | trim | length) > 0)
