@@ -12,6 +12,11 @@
 
 # Comma separated list of plugins
 grafana_role_plugins: ""
+# Login for the administrator created when Grafana first starts. Changing these
+# later doesn't change the existing account; change the password in Grafana's
+# profile settings instead.
+grafana_role_admin_username: "{{ user.name }}"
+grafana_role_admin_password: "{{ user.pass }}"
 
 ################################
 # Paths
@@ -70,8 +75,8 @@ grafana_role_docker_envs_default:
   PGID: "{{ gid }}"
   TZ: "{{ tz }}"
   GF_SERVER_ROOT_URL: "{{ lookup('role_var', '_web_url', role='grafana') }}"
-  GF_SECURITY_ADMIN_USER: "{{ user.name }}"
-  GF_SECURITY_ADMIN_PASSWORD: "{{ user.pass }}"
+  GF_SECURITY_ADMIN_USER: "{{ lookup('role_var', '_admin_username', role='grafana') | string }}"
+  GF_SECURITY_ADMIN_PASSWORD: "{{ lookup('role_var', '_admin_password', role='grafana') | string }}"
   GF_INSTALL_PLUGINS: "{{ lookup('role_var', '_plugins', role='grafana') }}"
 grafana_role_docker_envs_custom: {}
 grafana_role_docker_envs: "{{ lookup('role_var', '_docker_envs_default', role='grafana')

@@ -17,8 +17,8 @@ anchors:
 
 # Optionally, protect your webhooks with authentication
 authentication:
-  username: {{ user.name }}
-  password: {{ user.pass }}
+  username: {{ lookup('role_var', '_web_username', role='autoscan') }}
+  password: {{ lookup('role_var', '_web_password', role='autoscan') }}
 
 # Port for Autoscan webhooks to listen on
 port: 3030

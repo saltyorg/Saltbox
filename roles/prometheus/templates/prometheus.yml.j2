@@ -15,8 +15,8 @@ scrape_configs:
     scheme: https
     metrics_path: /prometheus
     basic_auth:
-        username: '{{ user.name }}'
-        password: '{{ user.pass }}'
+        username: '{{ lookup('role_var', '_auth_username', role='traefik') }}'
+        password: '{{ lookup('role_var', '_auth_password', role='traefik') }}'
     static_configs:
       - targets: ['{{ lookup('role_web', role='traefik', endpoint='metrics') }}']
 {% endif %}
