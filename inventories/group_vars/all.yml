@@ -275,6 +275,9 @@ traefik_default_middleware_default: "{{ (traefik_default_middleware_default_look
                                         + (',crowdsec@docker'
                                            if (lookup('role_var', '_traefik_crowdsec_enabled', role=role_var_role, default=crowdsec_is_enabled) | bool)
                                            else '')
+                                        + (',' + traefik_basicauth_middleware
+                                           if traefik_basicauth_enabled
+                                           else '')
                                         + (','
                                            if (traefik_role_middleware_sso | length > 0)
                                            else '')
@@ -320,6 +323,9 @@ traefik_default_middleware_http: "{{ (traefik_default_middleware_default_http | 
                                      + (',crowdsec@docker'
                                         if (lookup('role_var', '_traefik_crowdsec_enabled', role=role_var_role, default=crowdsec_is_enabled) | bool)
                                         else '')
+                                     + (',' + traefik_basicauth_middleware
+                                        if traefik_basicauth_enabled
+                                        else '')
                                      + (','
                                         if (traefik_role_middleware_sso | length > 0)
                                         else '')
@@ -349,6 +355,9 @@ traefik_default_middleware_http_api: "{{ (traefik_default_middleware_default_htt
                                             else '')
                                          + (',crowdsec@docker'
                                             if (lookup('role_var', '_traefik_crowdsec_enabled', role=role_var_role, default=crowdsec_is_enabled) | bool)
+                                            else '')
+                                         + (',' + traefik_basicauth_middleware
+                                            if traefik_basicauth_api_enabled
                                             else '') }}"
 
 traefik_default_middleware_default_api: "{{ 'globalHeaders@file,secureHeaders@file'
@@ -369,6 +378,9 @@ traefik_default_middleware_default_api: "{{ 'globalHeaders@file,secureHeaders@fi
                                                else '')
                                             + (',crowdsec@docker'
                                                if (lookup('role_var', '_traefik_crowdsec_enabled', role=role_var_role, default=crowdsec_is_enabled) | bool)
+                                               else '')
+                                            + (',' + traefik_basicauth_middleware
+                                               if traefik_basicauth_api_enabled
                                                else '') }}"
 traefik_default_middleware_custom_api: ""
 traefik_default_middleware_api: "{{ traefik_default_middleware_default_api
@@ -388,6 +400,19 @@ traefik_default_sso_middleware: "authelia@docker"
 
 traefik_role_enabled: "{{ lookup('role_var', '_traefik_enabled', role=role_var_role, default=false) | bool }}"
 traefik_role_api_enabled: "{{ lookup('role_var', '_traefik_api_enabled', role=role_var_role, default=false) | bool }}"
+
+traefik_basicauth_enabled: "{{ lookup('role_var', '_traefik_basicauth_enabled', role=role_var_role, default=false) | bool }}"
+traefik_basicauth_api_enabled: "{{ lookup('role_var', '_traefik_basicauth_api_enabled', role=role_var_role, default=false) | bool }}"
+traefik_basicauth_middleware: "{{ traefik_router + '-auth' }}"
+traefik_basicauth_salt: "{{ (traefik_router | hash('sha256'))[:22] }}"
+traefik_basicauth_users: "{{ lookup('role_var', '_traefik_basicauth_username', role=role_var_role, default=user.name)
+                             ~ ':'
+                             ~ (lookup('role_var', '_traefik_basicauth_password', role=role_var_role, default=user.pass)
+                                | string
+                                | password_hash('bcrypt', salt=traefik_basicauth_salt)) }}"
+traefik_basicauth_labels: "{{ {'traefik.http.middlewares.' + traefik_basicauth_middleware + '.basicauth.users': traefik_basicauth_users}
+                           if (traefik_basicauth_enabled or traefik_basicauth_api_enabled)
+                           else {} }}"
 
 traefik_http: "{{ false
                if ((traefik_challenge_provider != 'cloudflare') or cloudflare_is_enabled)
@@ -575,7 +600,7 @@ docker_labels_traefik_api_dict: "{{ docker_labels_traefik_api | map('from_json')
 
 docker_labels_traefik: "{{ (docker_labels_traefik_main_dict | combine(docker_labels_traefik_api_dict, docker_labels_wildcard_dict, docker_labels_wildcard_api_dict)
                             if traefik_role_api_enabled
-                            else docker_labels_traefik_main_dict) | combine(docker_labels_wildcard_dict) }}"
+                            else docker_labels_traefik_main_dict) | combine(docker_labels_wildcard_dict, traefik_basicauth_labels) }}"
 
 docker_labels_common: "{{ docker_labels_saltbox | combine(docker_labels_traefik)
                        if traefik_role_enabled
