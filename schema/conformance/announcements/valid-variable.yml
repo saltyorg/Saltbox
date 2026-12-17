@@ -1,0 +1,37 @@
+# A variable value that is a variable name: letters, digits, _ and -, starting with a
+# letter or _, at most 255 bytes, alone and as a member of any. A name no role knows
+# isn't a problem.
+---
+roles:
+  saltbox:
+    whisparr: {schema: 1, instances: {multi: ["whisparr"]}}
+file: |
+  announcements:
+    - date: "2027-06-01"
+      title: "plain"
+      message: "Text."
+      conditions:
+        - variable: whisparr_paths_location
+    - date: "2027-06-02"
+      title: "an instance's key, with a hyphen"
+      message: "Text."
+      conditions:
+        - variable: "sonarr-4k_paths_location"
+    - date: "2027-06-03"
+      title: "underscore first"
+      message: "Text."
+      conditions:
+        - variable: _x9
+    - date: "2027-06-04"
+      title: "255 bytes"
+      message: "Text."
+      conditions:
+        - variable: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    - date: "2027-06-05"
+      title: "with a role condition"
+      message: "Text."
+      conditions:
+        - any:
+            - variable: whisparr_paths_location
+            - role: whisparr
+expect: []

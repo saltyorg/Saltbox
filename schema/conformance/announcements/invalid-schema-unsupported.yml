@@ -1,0 +1,16 @@
+# A version sb doesn't support is one problem for the file. Its entries' conditions are
+# not read as version 1, so the unknown kind below isn't reported. Other entry rules
+# still apply, so the legacy key is reported.
+---
+file: |
+  schema: 2
+  announcements:
+    - date: "2027-04-10"
+      title: "A later version"
+      message: "Text."
+      required_folder: "/opt/example"
+      conditions:
+        - newer_kind: "/srv/example"
+expect:
+  - {code: ANN-F010}
+  - {code: ANN-E010, entry: 1, at: required_folder}

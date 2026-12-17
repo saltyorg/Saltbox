@@ -1,0 +1,13 @@
+# !unsafe and !vault resolve their text as if it were plain, quoted or not: a
+# '=' under them is YAML 1.1's value tag, which Ansible's YAML loader has no
+# constructor for, and the whole file fails. Quoted and untagged, it is text.
+---
+file: |
+  announcements:
+    - date: "2027-04-09"
+      title: "An unsafe equals"
+      message: "Text."
+      conditions:
+        - folder: !unsafe '='
+expect:
+  - {code: ANN-F001}

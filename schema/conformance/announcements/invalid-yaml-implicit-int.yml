@@ -1,0 +1,12 @@
+# 0b_ is an int to YAML 1.1 that Python's int() can't read: Ansible's YAML
+# loader refuses it, and the whole file fails. Quoted, it is text.
+---
+file: |
+  announcements:
+    - date: "2027-04-08"
+      title: "An empty binary int"
+      message: "Text."
+      conditions:
+        - folder: 0b_
+expect:
+  - {code: ANN-F004}

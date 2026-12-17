@@ -1,0 +1,10 @@
+# The version is a number: a quoted 1 is text.
+---
+file: |
+  schema: "1"
+  announcements:
+    - date: "2027-04-11"
+      title: "Quoted version"
+      message: "Text."
+expect:
+  - {code: ANN-F011}

@@ -1,0 +1,95 @@
+# conditions is a list; each item a mapping with exactly one known kind; any and all
+# lists that aren't empty; not one condition. sb reports the first such problem in an
+# entry's conditions, so each entry here has one.
+---
+file: |
+  announcements:
+    - date: "2027-05-01"
+      title: "conditions as a mapping"
+      message: "Text."
+      conditions:
+        folder: "/srv/example"
+    - date: "2027-05-02"
+      title: "all as text"
+      message: "Text."
+      conditions:
+        - all: "/srv/example"
+    - date: "2027-05-03"
+      title: "item as text"
+      message: "Text."
+      conditions:
+        - "/srv/example"
+    - date: "2027-05-04"
+      title: "not as a list"
+      message: "Text."
+      conditions:
+        - not:
+            - folder: "/srv/example"
+    - date: "2027-05-05"
+      title: "two kinds"
+      message: "Text."
+      conditions:
+        - folder: "/srv/example"
+          file: "/srv/example/a"
+    - date: "2027-05-06"
+      title: "no kind"
+      message: "Text."
+      conditions:
+        - {}
+    - date: "2027-05-07"
+      title: "unknown kind"
+      message: "Text."
+      conditions:
+        - folders: "/srv/example"
+    - date: "2027-05-08"
+      title: "unknown kind inside any"
+      message: "Text."
+      conditions:
+        - any:
+            - folder: "/srv/example"
+            - nope: "/srv/example"
+    - date: "2027-05-09"
+      title: "number as a kind"
+      message: "Text."
+      conditions:
+        - 1: "/srv/example"
+    - date: "2027-05-10"
+      title: "empty any"
+      message: "Text."
+      conditions:
+        - any: []
+    - date: "2027-05-11"
+      title: "null all"
+      message: "Text."
+      conditions:
+        - all:
+    - date: "2027-05-12"
+      title: "null not"
+      message: "Text."
+      conditions:
+        - not: ~
+    - date: "2027-05-13"
+      title: "empty path"
+      message: "Text."
+      conditions:
+        - folder: ""
+    - date: "2027-05-14"
+      title: "null role"
+      message: "Text."
+      conditions:
+        - role:
+expect:
+  - {code: ANN-C001, entry: 1, at: "conditions"}
+  - {code: ANN-C001, entry: 2, at: "conditions[0].all"}
+  - {code: ANN-C002, entry: 3, at: "conditions[0]"}
+  - {code: ANN-C002, entry: 4, at: "conditions[0].not"}
+  - {code: ANN-C003, entry: 5, at: "conditions[0]"}
+  - {code: ANN-C003, entry: 6, at: "conditions[0]"}
+  - {code: ANN-C004, entry: 7, at: "conditions[0]"}
+  - {code: ANN-C004, entry: 8, at: "conditions[0].any[1]"}
+  - {code: ANN-C004, entry: 9, at: "conditions[0]"}
+  - {code: ANN-C005, entry: 10, at: "conditions[0].any"}
+  - {code: ANN-C005, entry: 11, at: "conditions[0].all"}
+  - {code: ANN-C005, entry: 12, at: "conditions[0].not"}
+  - {code: ANN-C005, entry: 13, at: "conditions[0].folder"}
+  - {code: ANN-C005, entry: 14, at: "conditions[0].role"}

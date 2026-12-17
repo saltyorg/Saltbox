@@ -1,0 +1,13 @@
+# Merge keys aren't supported in announcements files: one in an entry is an
+# unknown key, and sb doesn't merge it.
+---
+file: |
+  shared: &shared
+    message: "Text."
+  announcements:
+    - <<: *shared
+      date: "2027-04-04"
+      title: "Merged"
+      message: "Text."
+expect:
+  - {code: ANN-E004, entry: 1, at: "<<"}

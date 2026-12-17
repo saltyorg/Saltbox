@@ -1,0 +1,26 @@
+# Nesting past the limit: the folder under the last not is at depth 5. The problem is
+# at the first condition past depth 4, whatever it is.
+---
+file: |
+  announcements:
+    - date: "2027-05-01"
+      title: "Depth five"
+      message: "Text."
+      conditions:
+        - not:
+            any:
+              - all:
+                  - not:
+                      folder: "/srv/example"
+    - date: "2027-05-02"
+      title: "Depth five in a list"
+      message: "Text."
+      conditions:
+        - any:
+            - all:
+                - any:
+                    - all:
+                        - folder: "/srv/example"
+expect:
+  - {code: ANN-C006, entry: 1, at: "conditions[0].not.any[0].all[0].not"}
+  - {code: ANN-C006, entry: 2, at: "conditions[0].any[0].all[0].any[0].all[0]"}

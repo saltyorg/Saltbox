@@ -1,0 +1,11 @@
+# A merge key takes a mapping or a list of mappings: Ansible's YAML loader
+# refuses a scalar, and the whole file fails before any entry is checked.
+---
+file: |
+  announcements:
+    - <<: "shared"
+      date: "2027-04-06"
+      title: "A merged scalar"
+      message: "Text."
+expect:
+  - {code: ANN-F004}

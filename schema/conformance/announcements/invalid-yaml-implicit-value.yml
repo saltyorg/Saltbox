@@ -1,0 +1,12 @@
+# A plain << or = value is YAML 1.1's merge or value tag, which Ansible's YAML
+# loader has no constructor for: it fails the whole file. Quoted, it is a string.
+---
+file: |
+  announcements:
+    - date: "2027-04-02"
+      title: "A plain merge value"
+      message: "Text."
+      conditions:
+        - role: <<
+expect:
+  - {code: ANN-F001}

@@ -1,0 +1,9 @@
+# announcements: is a list of entries.
+---
+file: |
+  announcements:
+    date: "2027-04-09"
+    title: "A mapping, not a list"
+    message: "Text."
+expect:
+  - {code: ANN-F004, at: "announcements"}

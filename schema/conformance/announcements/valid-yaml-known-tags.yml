@@ -1,0 +1,13 @@
+# The non-specific tag and the core tags, each on its kind of node and fitting
+# it, are read as their values: no problem. (Ansible's own tags aren't here:
+# this runner's schema half reads the file with PyYAML's safe loader.)
+---
+file: |
+  announcements: !!seq
+    - !!map
+      date: !!str "2027-08-01"
+      title: ! "Known tags"
+      message: !!str "Text."
+      conditions: !!seq
+        - !!map {folder: !!str "/srv/example"}
+expect: []
