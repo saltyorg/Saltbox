@@ -70,6 +70,15 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Check that port 443 is free (actions/runner-images#15496)
+        run: |
+          listeners="$(sudo ss -Hltnp 'sport = :443')"
+          if [ -n "$listeners" ]; then
+            printf '%s\n' "$listeners"
+            echo "::error title=Port 443 is taken::This runner already listens on port 443 (https://github.com/actions/runner-images/issues/15496), so Traefik can't start. Failing now so the job is retried."
+            exit 1
+          fi
+
       - name: Tune GitHub-hosted runner network
         run: sudo ethtool -K eth0 tx off rx off
 
