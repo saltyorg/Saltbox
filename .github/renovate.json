@@ -13,7 +13,7 @@
         "enabled": false
     },
     "baseBranchPatterns": [
-        "$default"
+        "feat/role-metadata"
     ],
     "labels": [
         "dependencies"
