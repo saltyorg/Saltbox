@@ -60,12 +60,12 @@ traefik_encoded_allow_semicolon: true
 traefik_encoded_allow_percent: true
 traefik_encoded_allow_question_mark: true
 traefik_encoded_allow_hash: true
-# Login for the password-protected pages behind Traefik's basic-auth, such as
-# Prometheus and ruTorrent. Saved to /opt/traefik/auth every time Traefik is
-# installed. A new username is added alongside the old one, which stays valid
-# until you remove it from that file.
-traefik_role_auth_username: "{{ user.name }}"
-traefik_role_auth_password: "{{ user.pass }}"
+# Login for Traefik's metrics page. Prometheus copies it into
+# /opt/prometheus/prometheus.yml when that file is first created, so if you
+# change it later, change the login there to match. Other apps have their own
+# <app>_role_traefik_basicauth_* settings.
+traefik_role_traefik_basicauth_username: "{{ user.name }}"
+traefik_role_traefik_basicauth_password: "{{ user.pass }}"
 
 ################################
 # Templates
@@ -486,7 +486,7 @@ traefik_role_docker_labels_default:
   traefik.http.routers.traefik.middlewares: "{{ traefik_default_middleware }}"
   traefik.http.routers.traefik.priority: "20"
   traefik.http.routers.traefik.service: "api@internal"
-  traefik.http.middlewares.traefik-auth.basicauth.usersfile: "/etc/traefik/auth"
+  traefik.http.middlewares.traefik-auth.basicauth.users: "{{ traefik_basicauth_users }}"
   traefik.http.middlewares.gzip.compress: "true"
   traefik.http.middlewares.gzip.compress.excludedcontenttypes: "text/event-stream"
   traefik.http.middlewares.autodetect.contenttype: "true"

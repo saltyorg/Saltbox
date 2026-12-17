@@ -12,6 +12,12 @@
     path: "{{ lookup('role_var', '_paths_location', role='traefik') }}/{{ qbittorrent_name }}.yml"
     state: absent
 
+- name: Pre-Install | Remove basic auth file
+  ansible.builtin.file:
+    path: "{{ lookup('role_var', '_paths_location', role='traefik') }}/{{ traefik_basicauth_middleware }}.yml"
+    state: absent
+  when: (not lookup('role_var', '_host_install', role='qbittorrent'))
+
 - name: Pre-Install | Settings | Update 'qBittorrent.conf' config settings
   when: qbittorrent_role_paths_conf_stat.stat.exists
   block:
@@ -199,4 +205,8 @@
     group: '{{ user.name }}'
     mode: "0644"
     force: true
+  when: lookup('role_var', '_host_install', role='qbittorrent')
+
+- name: Pre-Install | Basic auth file
+  ansible.builtin.include_tasks: "{{ resources_tasks_path }}/traefik/basicauth_file.yml"
   when: lookup('role_var', '_host_install', role='qbittorrent')
