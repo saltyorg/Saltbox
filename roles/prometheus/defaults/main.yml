@@ -46,7 +46,14 @@ prometheus_role_dns_proxy: "{{ dns_proxied }}"
 ################################
 
 prometheus_role_traefik_sso_middleware: ""
-prometheus_role_traefik_middleware_default: "{{ traefik_default_middleware + ',prometheus-auth' }}"
+# Asks for a login before showing Prometheus's web page. If you turn this off,
+# consider setting an SSO middleware above instead.
+prometheus_role_traefik_basicauth_enabled: true
+# Login for Prometheus's web page. Changes take effect the next time Prometheus
+# is installed.
+prometheus_role_traefik_basicauth_username: "{{ user.name }}"
+prometheus_role_traefik_basicauth_password: "{{ user.pass }}"
+prometheus_role_traefik_middleware_default: "{{ traefik_default_middleware }}"
 prometheus_role_traefik_middleware_custom: ""
 prometheus_role_traefik_middleware_default_api: "{{ traefik_default_middleware_api }}"
 prometheus_role_traefik_middleware_custom_api: ""
@@ -92,13 +99,6 @@ prometheus_role_docker_volumes_default:
 prometheus_role_docker_volumes_custom: []
 prometheus_role_docker_volumes: "{{ lookup('role_var', '_docker_volumes_default', role='prometheus')
                                     + lookup('role_var', '_docker_volumes_custom', role='prometheus') }}"
-
-# Labels
-prometheus_role_docker_labels_default:
-  traefik.http.middlewares.prometheus-auth.basicauth.usersfile: "/etc/traefik/auth"
-prometheus_role_docker_labels_custom: {}
-prometheus_role_docker_labels: "{{ lookup('role_var', '_docker_labels_default', role='prometheus')
-                                   | combine(lookup('role_var', '_docker_labels_custom', role='prometheus')) }}"
 
 # Hostname
 prometheus_role_docker_hostname: "{{ prometheus_name }}"
