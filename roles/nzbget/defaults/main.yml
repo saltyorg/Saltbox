@@ -8,26 +8,18 @@
 #########################################################################
 ---
 ################################
-# Basics
-################################
-
-nzbget_name: nzbget
-
-################################
 # Paths
 ################################
 
-nzbget_role_paths_folder: "{{ nzbget_name }}"
-nzbget_role_paths_location: "{{ server_appdata_path }}/{{ nzbget_role_paths_folder }}"
 nzbget_role_paths_downloads_location: "{{ downloads_usenet_path }}/{{ nzbget_role_paths_folder }}"
 nzbget_role_paths_folders_list:
-  - "{{ nzbget_role_paths_location }}"
+  - "{{ lookup('role_var', '_paths_location', role='nzbget') }}"
   - "{{ nzbget_role_paths_downloads_location }}"
   - "{{ nzbget_role_paths_downloads_location }}/completed"
   - "{{ nzbget_role_paths_downloads_location }}/completed/radarr"
   - "{{ nzbget_role_paths_downloads_location }}/completed/sonarr"
   - "{{ nzbget_role_paths_downloads_location }}/completed/lidarr"
-nzbget_role_paths_config_location: "{{ nzbget_role_paths_location }}/nzbget.conf"
+nzbget_role_paths_config_location: "{{ lookup('role_var', '_paths_location', role='nzbget') }}/nzbget.conf"
 
 ################################
 # Web

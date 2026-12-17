@@ -546,8 +546,10 @@
     - name: "Run items asynchronously in batches of {{ backup2_async_batch_size }} items"
       ansible.builtin.include_tasks: upload.yml
       vars:
-        folders: "{{ item }}"
+        folders: "{{ backup2_upload_batch }}"
       loop: "{{ opt_folders | batch(backup2_async_batch_size | int) | list }}"
+      loop_control:
+        loop_var: backup2_upload_batch
       when: backup_rclone_enabled
 
     - name: Cleanup sync cache # noqa args[module]

@@ -19,6 +19,8 @@
     - 'docker_ce_cli'
     - 'compose_cli'
     - 'docker_rootless'
+  loop_control:
+    loop_var: docker_binary_key
 
 - name: Binary | Install apparmor
   ansible.builtin.apt:

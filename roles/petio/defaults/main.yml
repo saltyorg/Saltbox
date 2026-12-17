@@ -8,25 +8,18 @@
 ##########################################################################
 ---
 ################################
-# Basics
-################################
-
-petio_name: petio
-
-################################
 # Settings
 ################################
 
+petio_role_mongodb_name: "{{ petio_name }}-mongo"
 petio_role_mongodb_version: "4.4"
 
 ################################
 # Paths
 ################################
 
-petio_role_paths_folder: "{{ petio_name }}"
-petio_role_paths_location: "{{ server_appdata_path }}/{{ petio_role_paths_folder }}"
 petio_role_paths_folders_list:
-  - "{{ petio_role_paths_location }}"
+  - "{{ lookup('role_var', '_paths_location', role='petio') }}"
 
 ################################
 # Web
@@ -104,6 +97,6 @@ petio_role_docker_restart_policy: unless-stopped
 petio_role_docker_user: "{{ uid }}:{{ gid }}"
 
 # Dependencies
-petio_role_depends_on: "{{ petio_name }}-mongo"
+petio_role_depends_on: "{{ lookup('role_var', '_mongodb_name', role='petio') }}"
 petio_role_depends_on_delay: "0"
 petio_role_depends_on_healthchecks: "false"

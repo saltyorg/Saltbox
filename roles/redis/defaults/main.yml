@@ -8,19 +8,11 @@
 ##########################################################################
 ---
 ################################
-# Basics
-################################
-
-redis_instances: ["redis"]
-
-################################
 # Paths
 ################################
 
-redis_role_paths_folder: "{{ redis_name }}"
-redis_role_paths_location: "{{ server_appdata_path }}/{{ redis_role_paths_folder }}"
 redis_role_paths_folders_list:
-  - "{{ redis_role_paths_location }}"
+  - "{{ lookup('role_var', '_paths_location', role='redis') }}"
 
 ################################
 # Docker

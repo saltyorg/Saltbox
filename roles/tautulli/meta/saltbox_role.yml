@@ -1,0 +1,7 @@
+---
+schema: 1
+instances:
+  multi: ["tautulli"]
+paths:
+  folder: "{name}"
+  location: "{appdata}/{folder}"
