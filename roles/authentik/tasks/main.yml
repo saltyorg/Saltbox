@@ -7,6 +7,15 @@
 #                   GNU General Public License v3.0                     #
 #########################################################################
 ---
+- name: Version Check
+  ansible.builtin.include_tasks: "subtasks/version_check.yml"
+  vars:
+    authentik_version_check_db_user: "{{ lookup('role_var', '_postgres_user', role='authentik', default=lookup('role_var', '_docker_env_user', role='postgres'), default_if_empty=true) }}"
+  when:
+    - lookup('role_var', '_postgres_deploy', role='authentik')
+    - ('authentik-reset' not in ansible_run_tags)
+    - (not (lookup('role_var', '_docker_envs_custom', role='authentik').AUTHENTIK_MIGRATIONS__DANGEROUSLY_ALLOW_MULTIPLE_MAJOR_VERSION_UPGRADES | default(false) | bool))
+
 - name: Remove existing Docker containers
   ansible.builtin.include_tasks: "{{ resources_tasks_path }}/docker/remove_docker_container.yml"
   vars:
