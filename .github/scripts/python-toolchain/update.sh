@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Keep master's Python patch, uv minimum and hashed lock current.
+# Keep master's Python patch, uv minimum, hashed lock and CI's sb current.
 #
 #   update.sh prepare <result-dir>   read-only: find targets, compile, preflight
 #   update.sh publish <result-dir>   write: commit, branch, PR and auto-merge
@@ -10,7 +10,8 @@
 # and fails.
 #
 # prepare environment:
-#   SB_RELEASE_REPO   sb repository whose latest stable release owns uv
+#   SB_RELEASE_REPO   sb repository whose latest stable release owns uv and
+#                     the sb CI installs (install-sb's SB_TAG and SB_SHA256)
 #   SALTBOX_DIR       master checkout (default: current directory)
 #   GH_TOKEN          read token for the GitHub API
 # publish environment:
@@ -32,6 +33,9 @@ commit_title='chore(deps): update python toolchain'
 age_floor_seconds=$((7 * 24 * 60 * 60))
 lock=requirements/requirements-saltbox.txt
 lock_in=requirements/requirements-saltbox.in
+# The action CI installs sb with. The PR moves its SB_TAG and SB_SHA256 with
+# uv, so CI never meets a uv minimum its pinned sb cannot provide.
+sb_pin=.github/actions/install-sb/action.yml
 # Checks master must require before the PR may auto-merge: every OS of
 # saltbox.yml's Python environment job, and this script's tests.
 required_checks=(
@@ -62,6 +66,8 @@ latest_sb_uv() {
     jq -e '.draft == false and .prerelease == false' "$release" > /dev/null ||
         toolchain_fail "the latest release of $SB_RELEASE_REPO is a draft or prerelease"
     tag=$(jq -er '.tag_name' "$release") || toolchain_fail "the latest $SB_RELEASE_REPO release has no tag"
+    is_exact_version "$tag" ||
+        toolchain_fail "the latest $SB_RELEASE_REPO release tag '$tag' is not one exact X.Y.Z version"
     asset_digest=$(jq -r --arg name "$sb_asset" '[.assets[] | select(.name == $name)] | if length == 1 then .[0].digest // "" else "" end' "$release")
     [[ $asset_digest =~ ^sha256:[0-9a-f]{64}$ ]] ||
         toolchain_fail "$SB_RELEASE_REPO $tag has no single $sb_asset asset with a sha256 digest"
@@ -78,7 +84,26 @@ latest_sb_uv() {
     uv=$(jq -r '.uv_version // empty | strings' <<< "$json" 2> /dev/null) || uv=""
     [[ -n $uv ]] || toolchain_fail "sb $tag does not report uv_version in 'sb version --json'"
     is_exact_version "$uv" || toolchain_fail "sb $tag reports an invalid uv_version: '$uv'"
-    printf '%s %s\n' "$tag" "$uv"
+    printf '%s %s %s\n' "$tag" "$uv" "${asset_digest#sha256:}"
+}
+
+# Print the one quoted value of <name> in install-sb's env.
+sb_pin_value() {
+    local file=$1 name=$2 values
+    [[ -f $file ]] || toolchain_fail "install-sb $sb_pin is missing"
+    values=$(sed -n "s/^ *$name: \"\([^\"]*\)\" *\$/\1/p" "$file")
+    [[ -n $values && $values != *$'\n'* ]] || toolchain_fail "install-sb has no single $name line"
+    printf '%s\n' "$values"
+}
+
+# Write install-sb pinned to <tag> and <sha256> as <out>.
+write_sb_pin() {
+    local file=$1 tag=$2 sha256=$3 out=$4
+    mkdir -p -- "$(dirname -- "$out")"
+    sed -e "s/^\( *SB_TAG: \)\"[^\"]*\"\( *\)\$/\1\"$tag\"\2/" \
+        -e "s/^\( *SB_SHA256: \)\"[^\"]*\"\( *\)\$/\1\"$sha256\"\2/" "$file" > "$out"
+    [[ $(sb_pin_value "$out" SB_TAG) == "$tag" && $(sb_pin_value "$out" SB_SHA256) == "$sha256" ]] ||
+        toolchain_fail "cannot rewrite install-sb's pin"
 }
 
 download_uv() {
@@ -143,13 +168,32 @@ prepare() {
     current_python=$(read_exact_version "$saltbox/.python-version" Python)
     current_uv=$(read_exact_version "$saltbox/.uv-version" uv)
     minor=${current_python%.*}
-    toolchain_log "master pins Python $current_python (minor $minor) and uv $current_uv"
+    local current_sb current_sb_sha256 pin_asset
+    current_sb=$(sb_pin_value "$saltbox/$sb_pin" SB_TAG)
+    is_exact_version "$current_sb" || toolchain_fail "install-sb pins sb '$current_sb', not one exact X.Y.Z release"
+    current_sb_sha256=$(sb_pin_value "$saltbox/$sb_pin" SB_SHA256)
+    [[ $current_sb_sha256 =~ ^[0-9a-f]{64}$ ]] ||
+        toolchain_fail "install-sb's SB_SHA256 is not a lowercase hex SHA-256: '$current_sb_sha256'"
+    pin_asset=$(sb_pin_value "$saltbox/$sb_pin" SB_ASSET)
+    [[ $pin_asset == "$sb_asset" ]] ||
+        toolchain_fail "install-sb installs $pin_asset, but the toolchain checks $sb_asset"
+    toolchain_log "master pins Python $current_python (minor $minor), uv $current_uv and sb $current_sb"
 
-    local sb_info sb_tag sb_uv target_uv
+    local sb_info sb_tag sb_uv sb_sha256 target_uv
     sb_info=$(latest_sb_uv "$work")
-    read -r sb_tag sb_uv <<< "$sb_info"
+    read -r sb_tag sb_uv sb_sha256 <<< "$sb_info"
     target_uv=$(version_max "$sb_uv" "$current_uv")
     toolchain_log "$SB_RELEASE_REPO $sb_tag carries uv $sb_uv; target uv $target_uv"
+
+    local target_sb=$current_sb target_sb_sha256=$current_sb_sha256
+    if version_lt "$current_sb" "$sb_tag"; then
+        target_sb=$sb_tag target_sb_sha256=$sb_sha256
+    elif version_lt "$sb_tag" "$current_sb"; then
+        toolchain_log "$SB_RELEASE_REPO's latest release is $sb_tag; keeping master's newer sb $current_sb"
+    elif [[ $current_sb_sha256 != "$sb_sha256" ]]; then
+        toolchain_fail "install-sb pins sb $current_sb with sha256 $current_sb_sha256, but its $sb_asset asset has $sb_sha256; refusing"
+    fi
+    toolchain_log "target sb $target_sb"
 
     local uv_bin candidate target_python
     uv_bin=$(download_uv "$work" "$target_uv")
@@ -161,11 +205,11 @@ prepare() {
     fi
     toolchain_log "target Python $target_python"
 
-    printf 'base=%s\nfrom_python=%s\nto_python=%s\nfrom_uv=%s\nto_uv=%s\nsb_release=%s %s\n' \
-        "$base" "$current_python" "$target_python" "$current_uv" "$target_uv" "$SB_RELEASE_REPO" "$sb_tag" \
-        > "$result/metadata"
+    printf 'base=%s\nfrom_python=%s\nto_python=%s\nfrom_uv=%s\nto_uv=%s\nfrom_sb=%s\nto_sb=%s\nsb_release=%s %s\n' \
+        "$base" "$current_python" "$target_python" "$current_uv" "$target_uv" "$current_sb" "$target_sb" \
+        "$SB_RELEASE_REPO" "$sb_tag" > "$result/metadata"
 
-    if [[ $target_python == "$current_python" && $target_uv == "$current_uv" ]]; then
+    if [[ $target_python == "$current_python" && $target_uv == "$current_uv" && $target_sb == "$current_sb" ]]; then
         toolchain_log "master is current; nothing to do"
         printf 'changed=false\n' >> "$result/metadata"
         write_output changed false
@@ -206,6 +250,7 @@ prepare() {
     printf '%s\n' "$target_python" > "$result/files/.python-version"
     printf '%s\n' "$target_uv" > "$result/files/.uv-version"
     cp -- "$candidate_dir/$lock" "$result/files/$lock"
+    write_sb_pin "$saltbox/$sb_pin" "$target_sb" "$target_sb_sha256" "$result/files/$sb_pin"
     printf 'changed=true\n' >> "$result/metadata"
     write_output changed true
 }
@@ -243,14 +288,19 @@ meta() {
 }
 
 change_summary() {
-    local result=$1 from_python to_python from_uv to_uv summary=""
+    local result=$1 from_python to_python from_uv to_uv from_sb to_sb summary=""
     from_python=$(meta from_python "$result")
     to_python=$(meta to_python "$result")
     from_uv=$(meta from_uv "$result")
     to_uv=$(meta to_uv "$result")
+    from_sb=$(meta from_sb "$result")
+    to_sb=$(meta to_sb "$result")
     [[ $from_python == "$to_python" ]] || summary="Python $from_python → $to_python"
     if [[ $from_uv != "$to_uv" ]]; then
         summary+="${summary:+, }uv $from_uv → $to_uv"
+    fi
+    if [[ $from_sb != "$to_sb" ]]; then
+        summary+="${summary:+, }sb $from_sb → $to_sb"
     fi
     printf '%s\n' "$summary"
 }
@@ -263,7 +313,7 @@ publish() {
     summary=$(change_summary "$result")
     body="$summary
 
-uv follows the latest stable sb release ($(meta sb_release "$result")). The lock was compiled from master's lock, with packages new to it limited to uploads at least 7 days old, then preflighted and reproduced by CI's lock compile."
+uv and the sb CI installs (install-sb) follow the latest stable sb release ($(meta sb_release "$result")). The lock was compiled from master's lock, with packages new to it limited to uploads at least 7 days old, then preflighted and reproduced by CI's lock compile."
 
     master_head=$(gh api "repos/$repo/git/ref/heads/$base_branch" --jq .object.sha) ||
         toolchain_fail "cannot read $base_branch"
@@ -292,11 +342,13 @@ Auto-merge is off: $merge_block. Merge by hand once CI passes."
     tree=$(jq -n --arg base_tree "$base_tree" \
         --rawfile python "$result/files/.python-version" \
         --rawfile uv "$result/files/.uv-version" \
-        --rawfile lock "$result/files/$lock" --arg lock_path "$lock" '
+        --rawfile lock "$result/files/$lock" --arg lock_path "$lock" \
+        --rawfile sb_pin "$result/files/$sb_pin" --arg sb_pin_path "$sb_pin" '
         {base_tree: $base_tree, tree: [
           {path: ".python-version", mode: "100644", type: "blob", content: $python},
           {path: ".uv-version", mode: "100644", type: "blob", content: $uv},
-          {path: $lock_path, mode: "100644", type: "blob", content: $lock}
+          {path: $lock_path, mode: "100644", type: "blob", content: $lock},
+          {path: $sb_pin_path, mode: "100644", type: "blob", content: $sb_pin}
         ]}' | gh api -X POST "repos/$repo/git/trees" --input - --jq .sha) ||
         toolchain_fail "cannot create the tree"
 

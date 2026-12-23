@@ -308,8 +308,10 @@ SB
 # ---------------------------------------------------------------- fixtures
 
 # setup <python pin> <uv pin> <sb uv> <newest-patches...>
-# Builds a master checkout, an sb release carrying <sb uv>, a uv release
-# for every uv version the case may target, and uv's download list.
+# Builds a master checkout, an sb release 9.9.0 carrying <sb uv>, a uv
+# release for every uv version the case may target, and uv's download list.
+# The checkout's install-sb pins sb 9.9.0 and its digest unless SB_PIN_TAG
+# or SB_PIN_SHA256 say otherwise.
 setup() {
     local python_pin=$1 uv_pin=$2 sb_uv=$3
     shift 3
@@ -324,6 +326,8 @@ setup() {
     protection "${all_checks[@]}"
     ruleset
 
+    sb_release '{"version":"9.9.0","git_commit":"abc1234","uv_version":"'"$sb_uv"'"}'
+    install_sb_pin "${SB_PIN_TAG:-9.9.0}" "${SB_PIN_SHA256:-$(sb_release_digest)}"
     printf '%s\n' "$python_pin" > "$checkout/.python-version"
     printf '%s\n' "$uv_pin" > "$checkout/.uv-version"
     printf 'alpha-pkg==1.0.0\n' > "$checkout/requirements/requirements-saltbox.in"
@@ -346,7 +350,6 @@ LOCK
     jq -n --arg sha "$base" '{sha: $sha, tree: {sha: "1111111111111111111111111111111111111111"}, parents: []}' \
         > "$state/commits/$base.json"
 
-    sb_release '{"version":"9.9.0","git_commit":"abc1234","uv_version":"'"$sb_uv"'"}'
     local uv
     for uv in "$uv_pin" "$sb_uv"; do
         uv_release "$uv"
@@ -391,6 +394,25 @@ sb_release() {
           {name: "sb_linux_arm64", digest: "sha256:\("0" * 64)"},
           {name: "sb_linux_amd64", digest: $digest}
         ]}' > "$state/releases/${sb_repo//\//_}.json"
+}
+
+sb_release_digest() {
+    jq -r '.assets[] | select(.name == "sb_linux_amd64") | .digest | sub("^sha256:"; "")' \
+        "$state/releases/${sb_repo//\//_}.json"
+}
+
+# install_sb_pin <tag> <sha256> [file]: Saltbox's own install-sb action with
+# its pin replaced, so the script is tested on its real format. Writes the
+# checkout's copy unless given another file.
+install_sb_pin() {
+    local file=${3:-$checkout/.github/actions/install-sb/action.yml}
+    mkdir -p "${file%/*}"
+    sed -e "s/^\( *SB_TAG: \)\"[^\"]*\"\$/\1\"$1\"/" -e "s/^\( *SB_SHA256: \)\"[^\"]*\"\$/\1\"$2\"/" \
+        "$repo_root/.github/actions/install-sb/action.yml" > "$file"
+    if ! grep -qx " *SB_TAG: \"$1\"" "$file" || ! grep -qx " *SB_SHA256: \"$2\"" "$file"; then
+        echo "install_sb_pin: Saltbox's install-sb has no SB_TAG or SB_SHA256 line to replace" >&2
+        exit 1
+    fi
 }
 
 uv_release() {
@@ -469,7 +491,7 @@ expect_isolated() {
 }
 
 expect_pr() {
-    local python=$1 uv=$2 summary=$3 tree_file
+    local python=$1 uv=$2 summary=$3 tree_file sb_tag=${4:-9.9.0} sb_sha256
     [[ $(jq '[.[] | select(.state == "open")] | length' "$state/pulls.json") -eq 1 ]] || fail "expected one open PR"
     jq -e --arg s "$summary" '.[0].body | startswith($s + "\n")' "$state/pulls.json" > /dev/null ||
         fail "PR body does not start with '$summary': $(jq -r '.[0].body' "$state/pulls.json")"
@@ -479,12 +501,16 @@ expect_pr() {
     jq -e --arg base "$base" '(.parents | map(.sha)) == [$base]' "$state/commits/$commit.json" > /dev/null ||
         fail "branch commit is not one commit on master"
     tree_file="$state/trees/$(jq -r .tree.sha "$state/commits/$commit.json").json"
+    sb_sha256=${5:-$(sb_release_digest)}
     jq -e --arg python "$python" --arg uv "$uv" '
         .base_tree == "1111111111111111111111111111111111111111"
-        and ([.tree[].path] == [".python-version", ".uv-version", "requirements/requirements-saltbox.txt"])
+        and ([.tree[].path] == [".python-version", ".uv-version", "requirements/requirements-saltbox.txt", ".github/actions/install-sb/action.yml"])
         and .tree[0].content == ($python + "\n") and .tree[1].content == ($uv + "\n")
         and (.tree[2].content | contains("uv pip compile --python-version " + $python + " --generate-hashes --output-file requirements/requirements-saltbox.txt requirements/requirements-saltbox.in"))
-    ' "$tree_file" > /dev/null || fail "commit does not change exactly the three pinned files as expected"
+    ' "$tree_file" > /dev/null || fail "commit does not change exactly the four pinned files as expected"
+    install_sb_pin "$sb_tag" "$sb_sha256" "$case_dir/expected-install-sb.yml"
+    jq -e --rawfile pin "$case_dir/expected-install-sb.yml" '.tree[3].content == $pin' "$tree_file" > /dev/null ||
+        fail "install-sb is not Saltbox's action pinned to sb $sb_tag"
     if [[ ${AUTO_MERGE:-on} == on ]]; then
         grep -qx "enable auto-merge $(jq -r '.[0].number' "$state/pulls.json")" "$state/gh-writes" ||
             fail "auto-merge not enabled"
@@ -589,6 +615,73 @@ patch_and_uv() {
     expect_compile 3.12.41
     expect_pr 3.12.41 0.91.1 "Python 3.12.40 → 3.12.41, uv 0.91.0 → 0.91.1"
     expect_isolated
+}
+
+other_sha256=$(printf 'older sb' | sha256sum | cut -c1-64)
+
+sb_only() {
+    SB_PIN_TAG=9.8.0 SB_PIN_SHA256=$other_sha256 setup 3.12.40 0.91.0 0.91.0 3.12.40
+    expect_success
+    expect_compile 3.12.40
+    expect_pr 3.12.40 0.91.0 "sb 9.8.0 → 9.9.0"
+    jq -e '.[0].body | contains("uv 0.91") | not' "$state/pulls.json" > /dev/null || fail "body names an unchanged uv"
+    expect_sb_ran_once
+    expect_isolated
+}
+
+sb_and_uv() {
+    SB_PIN_TAG=9.8.0 SB_PIN_SHA256=$other_sha256 setup 3.12.40 0.91.0 0.91.1 3.12.41 3.12.40
+    expect_success
+    expect_pr 3.12.41 0.91.1 "Python 3.12.40 → 3.12.41, uv 0.91.0 → 0.91.1, sb 9.8.0 → 9.9.0"
+}
+
+sb_pin_newer_than_release() {
+    SB_PIN_TAG=9.10.0 SB_PIN_SHA256=$other_sha256 setup 3.12.40 0.91.0 0.91.0 3.12.40
+    expect_success
+    grep -qF "keeping master's newer sb 9.10.0" "$case_dir/log" || fail "no notice about the newer sb pin"
+    expect_no_pr
+}
+
+sb_pin_newer_than_release_with_new_uv() {
+    SB_PIN_TAG=9.10.0 SB_PIN_SHA256=$other_sha256 setup 3.12.40 0.91.0 0.91.1 3.12.40
+    expect_success
+    expect_pr 3.12.40 0.91.1 "uv 0.91.0 → 0.91.1" 9.10.0 "$other_sha256"
+}
+
+sb_pin_digest_differs() {
+    SB_PIN_SHA256=$other_sha256 setup 3.12.40 0.91.0 0.91.1 3.12.41
+    expect_failure "install-sb pins sb 9.9.0 with sha256 $other_sha256, but its sb_linux_amd64 asset has"
+    expect_no_pr
+}
+
+malformed_sb_pin() {
+    SB_PIN_TAG=v9.8 setup 3.12.40 0.91.0 0.91.0 3.12.41
+    expect_failure "install-sb pins sb 'v9.8', not one exact X.Y.Z release"
+    expect_no_pr
+    [[ ! -s "$state/gh-calls" ]] || fail "GitHub was called before the pins were checked"
+}
+
+missing_sb_pin() {
+    setup 3.12.40 0.91.0 0.91.0 3.12.41
+    sed -i '/SB_SHA256:/d' "$checkout/.github/actions/install-sb/action.yml"
+    expect_failure "install-sb has no single SB_SHA256 line"
+    expect_no_pr
+}
+
+other_sb_asset() {
+    setup 3.12.40 0.91.0 0.91.0 3.12.41
+    sed -i 's/SB_ASSET: "sb_linux_amd64"/SB_ASSET: "sb_linux_arm64"/' "$checkout/.github/actions/install-sb/action.yml"
+    expect_failure "install-sb installs sb_linux_arm64, but the toolchain checks sb_linux_amd64"
+    expect_no_pr
+}
+
+release_tag_not_exact() {
+    setup 3.12.40 0.91.0 0.91.0 3.12.41
+    jq '.tag_name = "v9.9.0"' "$state/releases/${sb_repo//\//_}.json" > "$state/r.json"
+    mv "$state/r.json" "$state/releases/${sb_repo//\//_}.json"
+    expect_failure "the latest $sb_repo release tag 'v9.9.0' is not one exact X.Y.Z version"
+    [[ ! -s "$state/sb-calls" ]] || fail "sb ran from a release with an unexpected tag"
+    expect_no_pr
 }
 
 pin_newer_than_list() {
@@ -804,6 +897,15 @@ run_case "sb uv older than master's .uv-version: uv never goes down" sb_uv_older
 run_case "newer patch only" patch_only
 run_case "newer uv only" uv_only
 run_case "newer patch and uv" patch_and_uv
+run_case "newer sb only: install-sb moves" sb_only
+run_case "newer sb and uv: one PR moves both" sb_and_uv
+run_case "install-sb pin newer than the release: sb never goes down" sb_pin_newer_than_release
+run_case "install-sb pin newer than the release, newer uv: sb stays" sb_pin_newer_than_release_with_new_uv
+run_case "install-sb digest differs from the release's: refuses" sb_pin_digest_differs
+run_case "malformed install-sb SB_TAG" malformed_sb_pin
+run_case "install-sb without SB_SHA256" missing_sb_pin
+run_case "install-sb installs another asset" other_sb_asset
+run_case "sb release tag not X.Y.Z" release_tag_not_exact
 run_case "pin newer than uv lists: refuses to go down" pin_newer_than_list
 run_case "pin newer than uv lists, newer uv: Python stays" pin_newer_than_list_with_new_uv
 run_case "master on 3.13: follows 3.13, never changes the minor" follows_master_minor
