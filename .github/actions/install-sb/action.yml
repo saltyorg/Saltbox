@@ -8,10 +8,11 @@ runs:
       shell: bash
       env:
         # The sb release CI installs: its tag, the Linux amd64 asset's name, and that
-        # asset's sha256 digest. Moving to another release changes these three lines.
-        SB_TAG: "1.0.0"
+        # asset's sha256 digest. The python-toolchain workflow moves SB_TAG and
+        # SB_SHA256 to sb's latest stable release, in the same PR as the uv it carries.
+        SB_TAG: "1.0.1"
         SB_ASSET: "sb_linux_amd64"
-        SB_SHA256: "8a735e48bbf0bf3c454372587ee3c63d0c2defea5ea266558dfdeb030818f22e"
+        SB_SHA256: "a2b95e045f365cb9f71bbe57e020cfb17a9f9f7765d6aa61bc70418eb03ab18b"
       run: |
         set -euo pipefail
         curl --fail --silent --show-error --location --retry 3 \
